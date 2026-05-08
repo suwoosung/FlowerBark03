@@ -1,1 +1,7 @@
 /.metadata/
+next.js/.next/
+next.js/node_modules/
+
+SpringBoot/target/
+
+ai/venv/
