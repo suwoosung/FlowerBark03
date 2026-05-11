@@ -8,3 +8,21 @@ ai/venv/
 
 # Spring Boot
 target/
+
+# Python
+ai-server/venv/
+__pycache__/
+*.pyc
+
+# env
+.env
+
+# VSCode
+.vscode/
+
+# Node
+node_modules/
+.next/
+
+# Spring
+target/
