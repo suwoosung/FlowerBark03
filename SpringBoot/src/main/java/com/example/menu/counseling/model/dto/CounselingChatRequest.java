@@ -1,5 +1,8 @@
 package com.example.menu.counseling.model.dto;
 
-public class CounselingChatRequest {
+import lombok.Data;
 
+@Data
+public class CounselingChatRequest {
+	private String message;
 }

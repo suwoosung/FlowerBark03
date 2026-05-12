@@ -1,10 +1,4 @@
 /.metadata/
-next.js/.next/
-next.js/node_modules/
-
-SpringBoot/target/
-
-ai/venv/
 
 # Spring Boot
 target/
@@ -23,6 +17,3 @@ __pycache__/
 # Node
 node_modules/
 .next/
-
-# Spring
-target/
