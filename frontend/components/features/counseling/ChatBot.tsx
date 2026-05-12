@@ -51,7 +51,7 @@ export default function ChatBot() {
       const aiMsg: Message = {
         id: Date.now() + 1,
         role: "ai",
-        content: data.reply ?? "응답을 받을 수 없습니다.",
+        content: data.reply ?? data.answer ?? "응답을 받을 수 없습니다.",
         createdAt: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, aiMsg]);
