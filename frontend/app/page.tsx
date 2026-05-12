@@ -1,34 +1,149 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
 
+interface NewsPost {
+  postId: number;
+  title: string;
+  createdAt: string;
+  imageUrl?: string;
+}
+
+const BANNERS = [
+  {
+    bg: "bg-[#E0F2FE]",
+    badge: "이용안내",
+    badgeColor: "text-blue-600",
+    title: "따뜻한 기술로",
+    highlight: "어르신과 함께",
+    highlightColor: "text-blue-500",
+    desc: "합니다",
+    buttonText: "이용 안내 보러가기 →",
+    buttonLink: "/guide",
+    emoji: "🐶",
+  },
+  {
+    bg: "bg-[#DCFCE7]",
+    badge: "AI 일기 서비스",
+    badgeColor: "text-green-600",
+    title: "오늘 하루를 기록하면",
+    highlight: "AI가 추억으로",
+    highlightColor: "text-green-500",
+    desc: "요약해 드려요",
+    buttonText: "일기 쓰러 가기 →",
+    buttonLink: "/diary",
+    emoji: "✍️",
+  },
+  {
+    bg: "bg-[#FCE7F3]",
+    badge: "미니게임 오픈",
+    badgeColor: "text-pink-600",
+    title: "두뇌 건강을 위한",
+    highlight: "미니게임",
+    highlightColor: "text-pink-500",
+    desc: "을 즐겨보세요",
+    buttonText: "게임 입장하기 →",
+    buttonLink: "/game",
+    emoji: "🎮",
+  },
+  {
+    bg: "bg-[#EDE9FE]",
+    badge: "AI 챗봇 상담",
+    badgeColor: "text-purple-600",
+    title: "궁금한 점을 물어보세요",
+    highlight: "AI가 실시간으로",
+    highlightColor: "text-purple-500",
+    desc: "답변해 드립니다",
+    buttonText: "대화 시작하기 →",
+    buttonLink: "/counseling",
+    emoji: "🤖",
+  },
+];
+
 export default function MainPage() {
   const router = useRouter();
+  const [currentBanner, setCurrentBanner] = useState(0);
+  const [newsList, setNewsList] = useState<NewsPost[]>([]);  // ← 추가
+
+  // 뉴스 불러오기
+  useEffect(() => {
+    fetch("/api/news?page=0&size=4&sort=Latest")
+      .then((res) => res.json())
+      .then((data) => setNewsList(data.content ?? []))
+      .catch((err) => console.error(err));
+  }, []);
+
+  const handlePrev = () => {
+    setCurrentBanner((prev) => (prev === 0 ? BANNERS.length - 1 : prev - 1));
+  };
+
+  const handleNext = () => {
+    setCurrentBanner((prev) => (prev === BANNERS.length - 1 ? 0 : prev + 1));
+  };
+
+  const banner = BANNERS[currentBanner];
 
   return (
     <div className="flex min-h-screen flex-col bg-[#fdfaf5] text-[#333] antialiased">
       <Header />
 
       <main className="flex-1">
-        {/* 섹션 1: 메인 배너 */}
-        <section className="h-[500px] bg-[#E0F2FE] flex items-center justify-center overflow-hidden">
+        {/* 섹션 1: 메인 배너 — 슬라이더 */}
+        <section className={`relative h-[500px] ${banner.bg} flex items-center justify-center overflow-hidden transition-colors duration-500`}>
           <div className="max-w-6xl w-full px-6 flex flex-col md:flex-row items-center justify-between">
+
             <div className="text-left">
-              <span className="bg-white px-4 py-1 rounded-full text-sm font-bold text-blue-600 mb-4 inline-block shadow-sm">
-                2026 직무교육 안내
+              <span className={`bg-white px-4 py-1 rounded-full text-sm font-bold ${banner.badgeColor} mb-4 inline-block shadow-sm`}>
+                {banner.badge}
               </span>
               <h2 className="text-5xl font-extrabold leading-tight mb-6 text-gray-900">
-                따뜻한 기술로 <br /> <span className="text-blue-500">어르신과 함께</span> 합니다
+                {banner.title} <br />
+                <span className={banner.highlightColor}>{banner.highlight}</span>{" "}
+                {banner.desc}
               </h2>
-              <button className="bg-white text-gray-900 px-8 py-3 rounded-full font-bold shadow-md hover:shadow-lg transition-all">
-                신청 및 교육기간 확인하기 →
+              <button
+                onClick={() => router.push(banner.buttonLink)}
+                className="bg-white text-gray-900 px-8 py-3 rounded-full font-bold shadow-md hover:shadow-lg transition-all"
+              >
+                {banner.buttonText}
               </button>
             </div>
+
             <div className="hidden md:block w-[400px] h-[300px] relative">
-              <div className="text-[180px] animate-bounce text-center">🐶</div>
+              <div className="text-[180px] animate-bounce text-center">{banner.emoji}</div>
             </div>
+          </div>
+
+          {/* 좌우 화살표 + 점 인디케이터 */}
+          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-4">
+            <button
+              onClick={handlePrev}
+              className="w-9 h-9 rounded-full bg-white/80 shadow flex items-center justify-center text-gray-600 hover:bg-white transition text-lg"
+            >
+              ←
+            </button>
+
+            <div className="flex gap-2">
+              {BANNERS.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => setCurrentBanner(i)}
+                  className={`h-2 rounded-full transition-all ${
+                    i === currentBanner ? "bg-gray-700 w-4" : "bg-gray-400 w-2"
+                  }`}
+                />
+              ))}
+            </div>
+
+            <button
+              onClick={handleNext}
+              className="w-9 h-9 rounded-full bg-white/80 shadow flex items-center justify-center text-gray-600 hover:bg-white transition text-lg"
+            >
+              →
+            </button>
           </div>
         </section>
 
@@ -37,8 +152,6 @@ export default function MainPage() {
           <h3 className="text-3xl font-bold mb-12 text-center">FlowerBark 주요 서비스</h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-
-            {/* 1. 커뮤니티 게시판 */}
             <div
               onClick={() => router.push("/community?tab=community")}
               className="bg-blue-500 p-8 rounded-3xl shadow-sm border border-blue-400 hover:shadow-xl transition-all cursor-pointer group"
@@ -49,7 +162,6 @@ export default function MainPage() {
               <span className="text-white font-bold text-sm">게시판 이동 →</span>
             </div>
 
-            {/* 2. AI 일기 작성 */}
             <div
               onClick={() => router.push("/diary")}
               className="bg-green-500 p-8 rounded-3xl shadow-sm border border-green-400 hover:shadow-xl transition-all cursor-pointer group"
@@ -60,7 +172,6 @@ export default function MainPage() {
               <span className="text-white font-bold text-sm">일기 쓰기 →</span>
             </div>
 
-            {/* 3. 미니게임 */}
             <div
               onClick={() => router.push("/game")}
               className="bg-pink-500 p-8 rounded-3xl shadow-sm border border-pink-400 hover:shadow-xl transition-all cursor-pointer group"
@@ -71,7 +182,6 @@ export default function MainPage() {
               <span className="text-white font-bold text-sm">입장하기 →</span>
             </div>
 
-            {/* 4. AI 챗봇 */}
             <div
               onClick={() => router.push("/counseling")}
               className="bg-purple-500 p-8 rounded-3xl shadow-sm border border-purple-400 hover:shadow-xl transition-all cursor-pointer group"
@@ -81,7 +191,6 @@ export default function MainPage() {
               <p className="text-purple-100 text-sm mb-6">궁금한 점을 묻고 AI와 실시간으로 대화를 나눠보세요.</p>
               <span className="text-white font-bold text-sm">대화 시작 →</span>
             </div>
-
           </div>
         </section>
 
@@ -93,7 +202,6 @@ export default function MainPage() {
                 <h3 className="text-3xl font-bold mb-2 text-gray-900">뉴스 및 소식</h3>
                 <p className="text-gray-500">센터의 새로운 소식과 유용한 정보를 전달해 드립니다.</p>
               </div>
-              {/* 전체보기 → 뉴스 탭으로 이동 */}
               <button
                 onClick={() => router.push("/community?tab=news")}
                 className="text-sm font-bold text-gray-400 hover:text-gray-900"
@@ -103,31 +211,47 @@ export default function MainPage() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-              {/* 공지사항 리스트 - 클릭 시 뉴스 탭으로 이동 */}
+
+              {/* 공지사항 리스트 */}
               <div className="space-y-4">
-                {[1, 2, 3, 4].map((i) => (
-                  <div
-                    key={i}
-                    onClick={() => router.push("/community?tab=news")}
-                    className="flex justify-between items-center p-5 rounded-2xl hover:bg-gray-50 transition-colors border-b border-gray-50 cursor-pointer"
-                  >
-                    <span className="font-medium text-gray-800">[공지] 2026년 상반기 시스템 점검 안내</span>
-                    <span className="text-sm text-gray-400">2026.05.11</span>
-                  </div>
-                ))}
+                {newsList.length === 0 ? (
+                  <p className="text-sm text-gray-400 py-4">등록된 뉴스가 없습니다.</p>
+                ) : (
+                  newsList.map((news) => (
+                    <div
+                      key={news.postId}
+                      onClick={() => router.push(`/community/${news.postId}?tab=news`)}
+                      className="flex justify-between items-center p-5 rounded-2xl hover:bg-gray-50 transition-colors border-b border-gray-100 cursor-pointer"
+                    >
+                      <span className="font-medium text-gray-800 line-clamp-1">{news.title}</span>
+                      <span className="text-sm text-gray-400 shrink-0 ml-4">
+                        {news.createdAt?.slice(0, 10)}
+                      </span>
+                    </div>
+                  ))
+                )}
               </div>
 
-              {/* 이미지형 뉴스 배너 - 클릭 시 뉴스 탭으로 이동 */}
+              {/* 이미지형 뉴스 배너 — 첫 번째 뉴스 표시 */}
               <div
-                onClick={() => router.push("/community?tab=news")}
+                onClick={() => newsList[0] && router.push(`/community/${newsList[0].postId}?tab=news`)}
                 className="bg-gray-100 rounded-3xl h-[300px] flex items-center justify-center text-gray-400 relative overflow-hidden group cursor-pointer"
               >
-                <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent z-10"></div>
+                {newsList[0]?.imageUrl ? (
+                  <img
+                    src={newsList[0].imageUrl}
+                    alt=""
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="text-8xl opacity-20">📰</div>
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent z-10" />
                 <p className="absolute bottom-6 left-6 z-20 text-white font-bold text-xl">
-                  독거노인종합지원센터 <br /> 안전관리 시스템 고도화
+                  {newsList[0]?.title ?? "최신 뉴스를 확인하세요"}
                 </p>
-                <div className="text-8xl opacity-20">📰</div>
               </div>
+
             </div>
           </div>
         </section>
