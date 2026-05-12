@@ -53,7 +53,7 @@ export default function PostList() {
       const endpoint = tab === "community"
         ? `/api/community?page=${page - 1}&size=10&sort=${sort}${kw ? `&keyword=${kw}` : ""}`
         : `/api/news?page=${page - 1}&size=10&sort=${sort}${kw ? `&keyword=${kw}` : ""}`;
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}${endpoint}`);
+      const res = await fetch(endpoint);
       const data = await res.json();
       setPosts(data.content ?? []);
       setTotalPages(data.totalPages ?? 1);
@@ -77,7 +77,7 @@ export default function PostList() {
     e.stopPropagation();
     if (!isLoggedIn) return alert("로그인이 필요합니다.");
     try {
-      await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/community/${postId}/like`, {
+      await fetch(`/api/community/${postId}/like`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -132,15 +132,15 @@ export default function PostList() {
             검색
           </button>
 
-          {/* 로그인 조건 주석 처리 — 누구나 글쓰기 가능 */}
-          {/* {isLoggedIn && activeTab === "community" && ( */}
-          <button
-            onClick={() => router.push("/community/create")}
-            className="px-4 py-2.5 bg-blue-500 text-white rounded-xl text-sm font-medium hover:bg-blue-600 transition"
-          >
-            글쓰기
-          </button>
-          {/* )} */}
+          {/* 커뮤니티 탭일 때만 글쓰기 표시 — 뉴스는 관리자만 생성 가능 */}
+          {activeTab === "community" && (
+            <button
+              onClick={() => router.push("/community/create")}
+              className="px-4 py-2.5 bg-blue-500 text-white rounded-xl text-sm font-medium hover:bg-blue-600 transition"
+            >
+              글쓰기
+            </button>
+          )}
         </div>
 
         <div className="flex gap-4 border-b border-gray-200 mb-6">

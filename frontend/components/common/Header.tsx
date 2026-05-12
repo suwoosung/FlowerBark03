@@ -8,13 +8,11 @@ import { useState } from "react";
 export default function Header() {
   const { isLoggedIn, user, logout } = useAuth();
   const router = useRouter();
-
   const [keyword, setKeyword] = useState("");
 
   const translatePage = async (targetLang: "KR" | "JP") => {
     const elements = document.querySelectorAll("[data-translate]");
     const texts = Array.from(elements).map((el) => el.textContent || "");
-
     try {
       const res = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/api/translate-bulk`,
@@ -33,6 +31,7 @@ export default function Header() {
     }
   };
 
+  // ✅ 검색 기능 활성화
   const handleSearch = () => {
     if (keyword.trim()) router.push(`/search?q=${keyword}`);
   };
@@ -48,7 +47,7 @@ export default function Header() {
         </Link>
       </div>
 
-      {/* CENTER NAV */}
+      {/* CENTER NAV — ✅ 클릭 시 이동 */}
       <nav className="flex gap-10 text-[16px] font-bold text-gray-700">
         <Link href="/intro" className="transition hover:text-black" data-translate>
           센터 소개
@@ -67,7 +66,7 @@ export default function Header() {
       {/* RIGHT AREA */}
       <div className="flex items-center gap-5 pr-6">
 
-        {/* SEARCH */}
+        {/* ✅ 검색창 — 엔터 + 버튼 클릭 모두 동작 */}
         <div className="flex items-center rounded-full border border-gray-300 bg-white px-3 py-1 shadow-sm">
           <input
             value={keyword}
@@ -104,14 +103,12 @@ export default function Header() {
         <div className="flex items-center gap-3">
           {isLoggedIn ? (
             <>
-              {/* 마이페이지 이동 */}
               <button
                 onClick={() => router.push("/mypage")}
                 className="text-sm text-black font-semibold hover:text-blue-600 transition"
               >
                 <strong>{user?.nickname ?? user?.email ?? "사용자"}</strong>님
               </button>
-
               <button
                 onClick={logout}
                 className="border border-gray-300 bg-white px-3 py-1 text-xs text-black transition hover:bg-gray-100"
