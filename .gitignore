@@ -1,7 +1,19 @@
 /.metadata/
-next.js/.next/
-next.js/node_modules/
 
-SpringBoot/target/
+# Spring Boot
+target/
 
-ai/venv/
+# Python
+ai-server/venv/
+__pycache__/
+*.pyc
+
+# env
+.env
+
+# VSCode
+.vscode/
+
+# Node
+node_modules/
+.next/
