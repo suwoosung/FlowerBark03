@@ -1,0 +1,23 @@
+import { NextRequest, NextResponse } from "next/server";
+
+// 비밀번호 변경
+export async function PUT(req: NextRequest) {
+  const token = req.headers.get("Authorization");
+  const body = await req.json();
+
+  try {
+    const res = await fetch(`${process.env.BACKEND_URL}/api/user/password`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: token ?? "",
+      },
+      body: JSON.stringify(body),
+    });
+
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
+  } catch (err) {
+    return NextResponse.json({ message: "서버 오류" }, { status: 500 });
+  }
+}

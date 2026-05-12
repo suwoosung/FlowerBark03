@@ -1,39 +1,55 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { UserProfile } from "@/types/user"; // 유저 타입 경로 확인 필요
 
-// 1. 상태의 타입을 정의합니다.
 interface AuthState {
-  token: string | null;
   isLoggedIn: boolean;
-  user: any | null;
+  token: string | null;
+  user: UserProfile | null;
 }
 
-// 2. 초기값을 설정합니다.
+// 초기 상태: 로그아웃 상태
 const initialState: AuthState = {
-  token: null,
   isLoggedIn: false,
+  token: null,
   user: null,
 };
 
-// 3. 슬라이스를 생성합니다.
-export const authSlice = createSlice({
+const authSlice = createSlice({
   name: "auth",
   initialState,
   reducers: {
-    // 로그인 처리 액션
-    setCredentials: (state, action: PayloadAction<{ token: string; user: any }>) => {
+    /**
+     * 로그인 성공 시 상태 업데이트
+     * payload에 token과 user 정보가 함께 들어온다고 가정합니다.
+     */
+    setAuth: (state, action: PayloadAction<{ token: string; user: UserProfile }>) => {
+      state.isLoggedIn = true;
       state.token = action.payload.token;
       state.user = action.payload.user;
-      state.isLoggedIn = true;
     },
-    // 로그아웃 처리 액션
-    logOut: (state) => {
+
+    /**
+     * 로그아웃 시 상태 초기화
+     */
+    logout: (state) => {
+      state.isLoggedIn = false;
       state.token = null;
       state.user = null;
-      state.isLoggedIn = false;
+    },
+
+    /**
+     * 유저 정보만 업데이트 (닉네임 변경 등)
+     */
+    updateUser: (state, action: PayloadAction<UserProfile>) => {
+      if (state.user) {
+        state.user = action.payload;
+      }
     },
   },
 });
 
-// 4. 액션과 리듀서를 export 합니다.
-export const { setCredentials, logOut } = authSlice.actions;
-export default authSlice.reducer; // 이 줄이 있어야 store.ts에서 인식합니다.
+// useAuth.ts에서 사용할 수 있도록 액션들을 export 합니다.
+export const { setAuth, logout, updateUser } = authSlice.actions;
+
+// store.ts에서 등록할 수 있도록 reducer를 export default 합니다.
+export default authSlice.reducer;

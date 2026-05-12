@@ -41,45 +41,45 @@ export default function MainPage() {
             {/* 1. 커뮤니티 게시판 */}
             <div
               onClick={() => router.push("/community?tab=community")}
-              className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 hover:shadow-xl transition-all cursor-pointer group"
+              className="bg-blue-500 p-8 rounded-3xl shadow-sm border border-blue-400 hover:shadow-xl transition-all cursor-pointer group"
             >
-              <div className="w-14 h-14 bg-blue-50 rounded-2xl mb-6 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">📋</div>
-              <h4 className="text-xl font-bold mb-3">커뮤니티</h4>
-              <p className="text-gray-500 text-sm mb-6">다양한 정보를 공유하고 소통하는 공간입니다.</p>
-              <span className="text-blue-500 font-bold text-sm">게시판 이동 →</span>
+              <div className="w-14 h-14 bg-white/20 rounded-2xl mb-6 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">📋</div>
+              <h4 className="text-xl font-bold mb-3 text-white">커뮤니티</h4>
+              <p className="text-blue-100 text-sm mb-6">다양한 정보를 공유하고 소통하는 공간입니다.</p>
+              <span className="text-white font-bold text-sm">게시판 이동 →</span>
             </div>
 
             {/* 2. AI 일기 작성 */}
             <div
               onClick={() => router.push("/diary")}
-              className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 hover:shadow-xl transition-all cursor-pointer group border-t-4 border-t-green-400"
+              className="bg-green-500 p-8 rounded-3xl shadow-sm border border-green-400 hover:shadow-xl transition-all cursor-pointer group"
             >
-              <div className="w-14 h-14 bg-green-50 rounded-2xl mb-6 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">✍️</div>
-              <h4 className="text-xl font-bold mb-3">AI 일기 작성</h4>
-              <p className="text-gray-500 text-sm mb-6">오늘 하루를 기록하면 AI가 소중한 추억으로 요약해 드려요.</p>
-              <span className="text-green-600 font-bold text-sm">일기 쓰기 →</span>
+              <div className="w-14 h-14 bg-white/20 rounded-2xl mb-6 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">✍️</div>
+              <h4 className="text-xl font-bold mb-3 text-white">AI 일기 작성</h4>
+              <p className="text-green-100 text-sm mb-6">오늘 하루를 기록하면 AI가 소중한 추억으로 요약해 드려요.</p>
+              <span className="text-white font-bold text-sm">일기 쓰기 →</span>
             </div>
 
             {/* 3. 미니게임 */}
             <div
               onClick={() => router.push("/game")}
-              className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 hover:shadow-xl transition-all cursor-pointer group border-t-4 border-t-pink-400"
+              className="bg-pink-500 p-8 rounded-3xl shadow-sm border border-pink-400 hover:shadow-xl transition-all cursor-pointer group"
             >
-              <div className="w-14 h-14 bg-pink-50 rounded-2xl mb-6 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">🎮</div>
-              <h4 className="text-xl font-bold mb-3">미니게임</h4>
-              <p className="text-gray-500 text-sm mb-6">Temporalis Online 대기실에서 게임을 즐겨보세요.</p>
-              <span className="text-pink-500 font-bold text-sm">입장하기 →</span>
+              <div className="w-14 h-14 bg-white/20 rounded-2xl mb-6 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">🎮</div>
+              <h4 className="text-xl font-bold mb-3 text-white">미니게임</h4>
+              <p className="text-pink-100 text-sm mb-6">Temporalis Online 대기실에서 게임을 즐겨보세요.</p>
+              <span className="text-white font-bold text-sm">입장하기 →</span>
             </div>
 
             {/* 4. AI 챗봇 */}
             <div
               onClick={() => router.push("/counseling")}
-              className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 hover:shadow-xl transition-all cursor-pointer group"
+              className="bg-purple-500 p-8 rounded-3xl shadow-sm border border-purple-400 hover:shadow-xl transition-all cursor-pointer group"
             >
-              <div className="w-14 h-14 bg-purple-50 rounded-2xl mb-6 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">🤖</div>
-              <h4 className="text-xl font-bold mb-3">AI 챗봇</h4>
-              <p className="text-gray-500 text-sm mb-6">궁금한 점을 묻고 AI와 실시간으로 대화를 나눠보세요.</p>
-              <span className="text-purple-600 font-bold text-sm">대화 시작 →</span>
+              <div className="w-14 h-14 bg-white/20 rounded-2xl mb-6 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">🤖</div>
+              <h4 className="text-xl font-bold mb-3 text-white">AI 챗봇</h4>
+              <p className="text-purple-100 text-sm mb-6">궁금한 점을 묻고 AI와 실시간으로 대화를 나눠보세요.</p>
+              <span className="text-white font-bold text-sm">대화 시작 →</span>
             </div>
 
           </div>
