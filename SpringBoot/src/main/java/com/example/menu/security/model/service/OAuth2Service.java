@@ -37,9 +37,10 @@ public class OAuth2Service implements OAuth2UserService<OAuth2UserRequest, OAuth
             Map<String, Object> kakaoAccount = (Map<String, Object>) attributes.get("kakao_account");
             String email = (String) kakaoAccount.get("email");
 
-            if (email == null) {
-                throw new OAuth2AuthenticationException("카카오 이메일 동의가 필요합니다.");
-            }
+         // 이메일 없어도 허용
+         if(email == null) {
+             log.warn("카카오 이메일 미동의 사용자");
+         }
             Map<String, Object> profile = (Map<String, Object>) kakaoAccount.get("profile");
 
             Map<String, Object> param = Map.of(

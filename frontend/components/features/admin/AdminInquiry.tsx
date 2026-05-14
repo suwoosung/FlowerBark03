@@ -6,6 +6,7 @@ import Input from "@/components/common/Input";
 import LoadingBox from "@/components/common/LoadingBox";
 import Pagination from "@/components/common/Pagination";
 import Modal from "@/components/common/Modal";
+import clientAxios from "@/lib/clientAxios";
 
 interface Inquiry {
   inquiryId: number;
@@ -35,10 +36,9 @@ export default function AdminInquiry() {
   const fetchInquiries = async (page: number, kw: string) => {
     setLoading(true);
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/admin/inquiries?page=${page - 1}&size=10${kw ? `&keyword=${kw}` : ""}`
-      );
-      const data = await response.json();
+      const { data } = await clientAxios.get("/admin/inquiries", {
+        params: { page: page - 1, size: 10, ...(kw ? { keyword: kw } : {}) },
+      });
       setInquiries(data.content ?? []);
       setTotalPages(data.totalPages ?? 1);
     } catch (err) {
@@ -73,19 +73,12 @@ export default function AdminInquiry() {
     if (!selectedInquiry || !replyText.trim()) return;
     setReplyLoading(true);
     try {
-      await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/admin/inquiries/${selectedInquiry.inquiryId}/reply`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ reply: replyText }),
-        }
-      );
+      await clientAxios.post(`/admin/inquiries/${selectedInquiry.inquiryId}/reply`, {
+        reply: replyText,
+      });
       setInquiries((prev) =>
         prev.map((i) =>
-          i.inquiryId === selectedInquiry.inquiryId
-            ? { ...i, status: "답변완료" }
-            : i
+          i.inquiryId === selectedInquiry.inquiryId ? { ...i, status: "답변완료" } : i
         )
       );
       setModalOpen(false);
@@ -99,10 +92,7 @@ export default function AdminInquiry() {
   const handleDelete = async (inquiryId: number) => {
     if (!confirm("문의를 삭제하시겠습니까?")) return;
     try {
-      await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/admin/inquiries/${inquiryId}`,
-        { method: "DELETE" }
-      );
+      await clientAxios.delete(`/admin/inquiries/${inquiryId}`);
       setInquiries((prev) => prev.filter((i) => i.inquiryId !== inquiryId));
     } catch (err) {
       console.error("삭제 실패", err);
@@ -113,7 +103,6 @@ export default function AdminInquiry() {
     <div className="flex flex-col flex-1 p-8">
       <h1 className="text-2xl font-bold text-gray-800 mb-6">문의하기 관리</h1>
 
-      {/* 검색창 */}
       <div className="flex gap-2 mb-6">
         <Input
           placeholder="검색창"
@@ -124,7 +113,6 @@ export default function AdminInquiry() {
         <Button onClick={handleSearch}>검색</Button>
       </div>
 
-      {/* 테이블 */}
       <div className="bg-white rounded-xl shadow overflow-hidden">
         <table className="w-full text-sm text-center">
           <thead className="bg-gray-50 text-gray-500 border-b">
@@ -156,13 +144,9 @@ export default function AdminInquiry() {
                   <td className="py-3 px-4 text-gray-400">
                     {(currentPage - 1) * 10 + idx + 1}
                   </td>
-                  <td className="py-3 px-4 text-left text-gray-800">
-                    {inquiry.title}
-                  </td>
+                  <td className="py-3 px-4 text-left text-gray-800">{inquiry.title}</td>
                   <td className="py-3 px-4 text-gray-500">{inquiry.username}</td>
-                  <td className="py-3 px-4 text-gray-400">
-                    {inquiry.createdAt?.slice(0, 10)}
-                  </td>
+                  <td className="py-3 px-4 text-gray-400">{inquiry.createdAt?.slice(0, 10)}</td>
                   <td className="py-3 px-4">
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                       inquiry.status === "답변완료"
@@ -174,16 +158,10 @@ export default function AdminInquiry() {
                   </td>
                   <td className="py-3 px-4">
                     <div className="flex gap-2 justify-center">
-                      <Button
-                        variant="outline"
-                        onClick={() => handleReplyOpen(inquiry)}
-                      >
+                      <Button variant="outline" onClick={() => handleReplyOpen(inquiry)}>
                         답변
                       </Button>
-                      <Button
-                        variant="ghost"
-                        onClick={() => handleDelete(inquiry.inquiryId)}
-                      >
+                      <Button variant="ghost" onClick={() => handleDelete(inquiry.inquiryId)}>
                         삭제
                       </Button>
                     </div>
@@ -195,24 +173,13 @@ export default function AdminInquiry() {
         </table>
       </div>
 
-      <Pagination
-        currentPage={currentPage}
-        totalPages={totalPages}
-        onPageChange={setCurrentPage}
-      />
+      <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
 
-      {/* 답변 모달 */}
-      <Modal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title="문의 답변 작성"
-      >
+      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title="문의 답변 작성">
         {selectedInquiry && (
           <div className="flex flex-col gap-4">
             <div className="bg-gray-50 rounded-lg p-4">
-              <p className="text-sm font-medium text-gray-700 mb-1">
-                {selectedInquiry.title}
-              </p>
+              <p className="text-sm font-medium text-gray-700 mb-1">{selectedInquiry.title}</p>
               <p className="text-sm text-gray-500">{selectedInquiry.content}</p>
             </div>
             <textarea

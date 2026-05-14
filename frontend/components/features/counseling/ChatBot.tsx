@@ -5,6 +5,7 @@ import { useSelector } from "react-redux";
 import { RootState } from "@/store/store";
 import ChatMessageList from "./ChatMessageList";
 import ChatInput from "./ChatInput";
+import clientAxios from "@/lib/clientAxios";
 
 export interface Message {
   id: number;
@@ -38,15 +39,13 @@ export default function ChatBot() {
     setLoading(true);
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/counseling/chat`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ message: text }),
-      });
-      const data = await res.json();
+      const { data } = await clientAxios.post(
+        "/counseling/chat",
+        { message: text },
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        }
+      );
 
       const aiMsg: Message = {
         id: Date.now() + 1,

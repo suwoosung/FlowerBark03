@@ -115,6 +115,35 @@ export default function LoginForm() {
                   {loading ? "로그인 중..." : "로그인"}
                 </Button>
 
+
+
+
+
+
+
+                
+
+                {/* KAKAO LOGIN */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.location.href =
+                      "http://localhost:8081/api/oauth2/authorization/kakao";
+                  }}
+                  className="flex h-12 items-center justify-center rounded bg-[#FEE500] font-bold text-black hover:brightness-95"
+                >
+                  카카오 로그인
+                </button>
+
+
+
+
+
+
+
+
+
+
                 <label className="flex items-center gap-2 text-sm">
                   <input
                     type="checkbox"
