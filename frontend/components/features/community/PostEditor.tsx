@@ -6,6 +6,7 @@ import { useSelector } from "react-redux";
 import { RootState } from "@/store/store";
 import Input from "@/components/common/Input";
 import Button from "@/components/common/Button";
+import clientAxios from "@/lib/clientAxios";
 
 interface Props {
   mode: "create" | "edit";
@@ -25,10 +26,7 @@ export default function PostEditor({ mode, postId }: Props) {
 
   const fetchPost = async () => {
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/community/${postId}`
-      );
-      const data = await response.json();
+      const { data } = await clientAxios.get(`/community/${postId}`);
       setForm({ title: data.title, content: data.content });
     } catch (err) {
       console.error("게시글 로딩 실패", err);
@@ -44,28 +42,17 @@ export default function PostEditor({ mode, postId }: Props) {
     setLoading(true);
     setError("");
     try {
-      const url =
-        mode === "create"
-          ? `${process.env.NEXT_PUBLIC_API_URL}/api/community`
-          : `${process.env.NEXT_PUBLIC_API_URL}/api/community/${postId}`;
+      const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
 
-      const response = await fetch(url, {
-        method: mode === "create" ? "POST" : "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(form),
-      });
-
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "처리 실패");
-
-      router.push(
-        mode === "create" ? "/community" : `/community/${postId}`
-      );
+      if (mode === "create") {
+        await clientAxios.post("/community", form, { headers: authHeader });
+        router.push("/community");
+      } else {
+        await clientAxios.put(`/community/${postId}`, form, { headers: authHeader });
+        router.push(`/community/${postId}`);
+      }
     } catch (err: any) {
-      setError(err.message);
+      setError(err.message || "처리 실패");
     } finally {
       setLoading(false);
     }
@@ -108,9 +95,7 @@ export default function PostEditor({ mode, postId }: Props) {
               type="button"
               variant="outline"
               onClick={() =>
-                router.push(
-                  mode === "edit" ? `/community/${postId}` : "/community"
-                )
+                router.push(mode === "edit" ? `/community/${postId}` : "/community")
               }
             >
               취소

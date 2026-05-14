@@ -14,7 +14,7 @@ export default function LoginForm() {
   const { login } = useAuth();
 
   const [form, setForm] = useState({
-    username: "",
+    userId: "",
     password: "",
   });
 
@@ -35,10 +35,10 @@ export default function LoginForm() {
     setLoading(true);
 
     try {
-      await login(form.username, form.password);
+      await login(form.userId, form.password);
 
       if (saveId) {
-        localStorage.setItem("savedId", form.username);
+        localStorage.setItem("savedId", form.userId);
       }
 
       router.push("/");
@@ -81,8 +81,8 @@ export default function LoginForm() {
                 <label className="text-xl font-bold">아이디 :</label>
 
                 <Input
-                  name="username"
-                  value={form.username}
+                  name="userId"
+                  value={form.userId}
                   onChange={handleChange}
                   placeholder="아이디 입력"
                 />
@@ -114,6 +114,35 @@ export default function LoginForm() {
                 <Button type="submit" disabled={loading}>
                   {loading ? "로그인 중..." : "로그인"}
                 </Button>
+
+
+
+
+
+
+
+                
+
+                {/* KAKAO LOGIN */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.location.href =
+                      "http://localhost:8081/api/oauth2/authorization/kakao";
+                  }}
+                  className="flex h-12 items-center justify-center rounded bg-[#FEE500] font-bold text-black hover:brightness-95"
+                >
+                  카카오 로그인
+                </button>
+
+
+
+
+
+
+
+
+
 
                 <label className="flex items-center gap-2 text-sm">
                   <input

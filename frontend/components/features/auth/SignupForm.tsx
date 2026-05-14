@@ -6,7 +6,10 @@ import { useRouter } from "next/navigation";
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
 
+import clientAxios from "@/lib/clientAxios";
+
 export default function Signup() {
+
   const router = useRouter();
 
   const [form, setForm] = useState({
@@ -20,10 +23,12 @@ export default function Signup() {
 
   const [error, setError] = useState("");
   const [isCheckingId, setIsCheckingId] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
+
     setForm((prev) => ({
       ...prev,
       [e.target.name]: e.target.value,
@@ -31,22 +36,88 @@ export default function Signup() {
   };
 
   const checkUsername = () => {
+
     setIsCheckingId(true);
-    setTimeout(() => setIsCheckingId(false), 1000);
+
+    setTimeout(() => {
+      setIsCheckingId(false);
+    }, 1000);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (
+    e: React.FormEvent
+  ) => {
+
     e.preventDefault();
 
+    setError("");
+
+    // 비밀번호 확인
     if (form.password !== form.passwordConfirm) {
+
       setError("비밀번호가 일치하지 않습니다.");
+
       return;
     }
 
-    router.push("/login");
+    // 빈값 체크
+    if (
+      !form.name ||
+      !form.username ||
+      !form.password
+    ) {
+
+      setError("모든 항목을 입력해주세요.");
+
+      return;
+    }
+
+    try {
+
+      setLoading(true);
+
+      // 이메일 조합
+      const email =
+        `${form.emailId}@${form.emailDomain}`;
+
+      // 백엔드 전송
+      const response = await clientAxios.post(
+        "/auth/signup",
+        {
+          userId: form.username,
+          password: form.password,
+          name: form.name,
+          email: email,
+        }
+      );
+
+      console.log("회원가입 성공", response.data);
+
+      alert("회원가입이 완료되었습니다.");
+
+      router.push("/login");
+
+    } catch (err: any) {
+
+      console.error("회원가입 실패", err);
+
+      if (err.response?.status === 409) {
+
+        setError("이미 존재하는 아이디입니다.");
+
+      } else {
+
+        setError("회원가입 중 오류가 발생했습니다.");
+      }
+
+    } finally {
+
+      setLoading(false);
+    }
   };
 
   return (
+
     <div className="min-h-screen flex flex-col bg-[#fdfaf5] w-full">
 
       <Header />
@@ -56,24 +127,37 @@ export default function Signup() {
         {/* BOX */}
         <section className="relative flex h-[600px] w-full max-w-[1100px] flex-col bg-white shadow-2xl px-16 py-12">
 
-          <h2 className="mb-10 text-4xl font-bold">회원가입</h2>
+          <h2 className="mb-10 text-4xl font-bold">
+            회원가입
+          </h2>
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+          <form
+            onSubmit={handleSubmit}
+            className="flex flex-col gap-5"
+          >
 
             {/* NAME */}
             <div className="grid grid-cols-[120px_1fr] items-center gap-4">
-              <label className="text-xl font-bold">이름 :</label>
+
+              <label className="text-xl font-bold">
+                이름 :
+              </label>
+
               <input
                 name="name"
                 value={form.name}
                 onChange={handleChange}
                 className="h-12 bg-[#eeeeee] px-4 border border-gray-300"
               />
+
             </div>
 
             {/* ID */}
             <div className="grid grid-cols-[120px_1fr] items-center gap-4">
-              <label className="text-xl font-bold">아이디 :</label>
+
+              <label className="text-xl font-bold">
+                아이디 :
+              </label>
 
               <div className="flex gap-2">
 
@@ -90,15 +174,22 @@ export default function Signup() {
                   disabled={isCheckingId}
                   className="h-12 bg-[#666] px-4 text-white text-sm font-bold hover:bg-black disabled:bg-gray-400"
                 >
-                  {isCheckingId ? "확인 중.." : "중복 확인"}
+                  {isCheckingId
+                    ? "확인 중.."
+                    : "중복 확인"}
                 </button>
 
               </div>
+
             </div>
 
             {/* PASSWORD */}
             <div className="grid grid-cols-[120px_1fr] items-center gap-4">
-              <label className="text-xl font-bold">비밀번호 :</label>
+
+              <label className="text-xl font-bold">
+                비밀번호 :
+              </label>
+
               <input
                 type="password"
                 name="password"
@@ -106,11 +197,16 @@ export default function Signup() {
                 onChange={handleChange}
                 className="h-12 bg-[#eeeeee] px-4 border border-gray-300"
               />
+
             </div>
 
             {/* CONFIRM */}
             <div className="grid grid-cols-[120px_1fr] items-center gap-4">
-              <label className="text-xl font-bold">비밀번호 확인 :</label>
+
+              <label className="text-xl font-bold">
+                비밀번호 확인 :
+              </label>
+
               <input
                 type="password"
                 name="passwordConfirm"
@@ -118,16 +214,21 @@ export default function Signup() {
                 onChange={handleChange}
                 className="h-12 bg-[#eeeeee] px-4 border border-gray-300"
               />
+
             </div>
 
             {error && (
-              <p className="text-sm text-red-500">{error}</p>
+              <p className="text-sm text-red-500">
+                {error}
+              </p>
             )}
 
             {/* EMAIL */}
             <div className="grid grid-cols-[120px_1fr] items-center gap-4">
 
-              <label className="text-xl font-bold">이메일 :</label>
+              <label className="text-xl font-bold">
+                이메일 :
+              </label>
 
               <div className="flex items-center gap-2">
 
@@ -146,10 +247,22 @@ export default function Signup() {
                   onChange={handleChange}
                   className="h-12 w-[180px] bg-[#eeeeee] px-4 border border-gray-300"
                 >
-                  <option value="naver.com">naver.com</option>
-                  <option value="gmail.com">gmail.com</option>
-                  <option value="daum.net">daum.net</option>
-                  <option value="direct">직접 입력</option>
+                  <option value="naver.com">
+                    naver.com
+                  </option>
+
+                  <option value="gmail.com">
+                    gmail.com
+                  </option>
+
+                  <option value="daum.net">
+                    daum.net
+                  </option>
+
+                  <option value="direct">
+                    직접 입력
+                  </option>
+
                 </select>
 
               </div>
@@ -163,9 +276,12 @@ export default function Signup() {
 
             <button
               onClick={handleSubmit}
-              className="bg-[#2f2f2f] px-8 py-2 font-bold text-white hover:bg-black"
+              disabled={loading}
+              className="bg-[#2f2f2f] px-8 py-2 font-bold text-white hover:bg-black disabled:bg-gray-400"
             >
-              회원가입
+              {loading
+                ? "가입중..."
+                : "회원가입"}
             </button>
 
             <button

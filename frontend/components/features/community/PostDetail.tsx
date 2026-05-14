@@ -6,6 +6,7 @@ import { useSelector } from "react-redux";
 import { RootState } from "@/store/store";
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
+import clientAxios from "@/lib/clientAxios";
 
 interface Post {
   postId: number;
@@ -44,8 +45,8 @@ export default function PostDetail() {
 
   const fetchPost = async () => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/community/${postId}`);
-      setPost(await res.json());
+      const { data } = await clientAxios.get(`/community/${postId}`);
+      setPost(data);
     } catch (err) {
       console.error(err);
     } finally {
@@ -55,8 +56,7 @@ export default function PostDetail() {
 
   const fetchComments = async () => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/community/${postId}/comments`);
-      const data = await res.json();
+      const { data } = await clientAxios.get(`/community/${postId}/comments`);
       setComments(data.content ?? []);
     } catch (err) {
       console.error(err);
@@ -66,11 +66,13 @@ export default function PostDetail() {
   const handleComment = async () => {
     if (!commentInput.trim()) return;
     try {
-      await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/community/${postId}/comments`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ content: commentInput }),
-      });
+      await clientAxios.post(
+        `/community/${postId}/comments`,
+        { content: commentInput },
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        }
+      );
       setCommentInput("");
       fetchComments();
     } catch (err) {
@@ -81,9 +83,8 @@ export default function PostDetail() {
   const handleDelete = async () => {
     if (!confirm("삭제하시겠습니까?")) return;
     try {
-      await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/community/${postId}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
+      await clientAxios.delete(`/community/${postId}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       router.push(`/community?tab=${tab}`);
     } catch (err) {

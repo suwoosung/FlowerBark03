@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import LoadingBox from "@/components/common/LoadingBox";
+import clientAxios from "@/lib/clientAxios";
 
 interface Stats {
   totalUsers: number;
@@ -20,10 +21,7 @@ export default function AdminDashboard() {
 
   const fetchStats = async () => {
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/admin/stats`
-      );
-      const data = await response.json();
+      const { data } = await clientAxios.get("/admin/stats");
       setStats(data);
     } catch (err) {
       console.error("통계 로딩 실패", err);
@@ -46,7 +44,6 @@ export default function AdminDashboard() {
         <LoadingBox text="통계를 불러오는 중..." />
       ) : (
         <>
-          {/* 통계 카드 */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
             {[
               { label: "전체 회원수", value: stats?.totalUsers },
@@ -63,7 +60,6 @@ export default function AdminDashboard() {
             ))}
           </div>
 
-          {/* 그래프 2x2 */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
             {["그래프 1", "그래프 2"].map((label) => (
               <div key={label} className="bg-white rounded-xl shadow p-6">
@@ -75,7 +71,6 @@ export default function AdminDashboard() {
             ))}
           </div>
 
-          {/* 리스트 2x2 */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {["리스트 1", "리스트 2"].map((label) => (
               <div key={label} className="bg-white rounded-xl shadow p-6">

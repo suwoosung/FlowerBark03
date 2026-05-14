@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.example.menu.security.model.dto.AuthDto.AuthResult;
 import com.example.menu.security.model.dto.AuthDto.LoginRequest;
+import com.example.menu.security.model.dto.AuthDto.SignupRequest;
 import com.example.menu.security.model.dto.AuthDto.User;
 import com.example.menu.security.model.provider.JWTProvider;
 import com.example.menu.security.model.service.AuthService;
@@ -51,7 +52,7 @@ public class AuthController {
 		 *  - 모두 성공시 유저정보와 JWT토큰 반환
 		 * */
 		// 1) 사용자가 존재하는지 확인
-		boolean exists = service.existsByEmail(req.getEmail());
+		boolean exists = service.existsByUserId(req.getUserId());
 		
 		if(!exists) {
 			// 2) 사용자가 존재하지 않는 경우 404상태 반환
@@ -59,7 +60,7 @@ public class AuthController {
 		}
 		// 3) 사용자가 존재한다면 인증처리하고, 인증정보 반환
 		try {
-			AuthResult result = service.login(req.getEmail(), req.getPassword());
+			AuthResult result = service.login(req.getUserId(), req.getPassword());
 			
 			// 인증성공시 accessToken, refreshToken생성하여 클라이언트의 쿠키로 전달.
 			return makeResponse(result);
@@ -73,7 +74,9 @@ public class AuthController {
 	 *  */
 	@PostMapping("/signup")
 	public ResponseEntity<AuthResult> signup(
-			@RequestBody LoginRequest req){
+			@RequestBody SignupRequest req){
+		
+		System.out.println("[CONTROLLER SIGNUP] userId = " + req.getUserId());
 		
 		AuthResult result = service.signup(req);
 		return makeResponse(result);
@@ -108,15 +111,28 @@ public class AuthController {
 		String accessToken = CookieUtil.resolveAccessToken(req);
 		
 		if(accessToken != null) {
-			// accessToken에 값이 있다면 카카오서비스 로그아웃 요청
-			// 클라이언트의 해더에서 id값 추출
-			Long userId = jwt.getUserId(accessToken,ACCESS_COOKIE);
-			
-			// db에서 사용자의 카카오 액서스토큰 조회 
-			String kakaoAccessToken = service.getKakaoAccessToken(userId);
-			
-			// 카카오에서 로그아웃 요청처리
-			if(kakaoAccessToken != null) kakaoService.logout(kakaoAccessToken).subscribe();
+
+			// accessToken 에서 userId 추출
+			Long userId = jwt.getUserId(accessToken, ACCESS_COOKIE);
+
+			try {
+
+				// 카카오 로그인 사용자인 경우만 조회
+				String kakaoAccessToken = service.getKakaoAccessToken(userId);
+
+				// 카카오 액세스토큰 존재 시 카카오 로그아웃
+				if(kakaoAccessToken != null) {
+
+					kakaoService.logout(kakaoAccessToken).subscribe();
+
+					log.info("카카오 로그아웃 완료");
+				}
+
+			} catch (Exception e) {
+
+				// 일반 로그인 사용자는 mapper 없을 수 있음
+				log.warn("카카오 로그아웃 생략");
+			}
 		}
 		
 		// 로그아웃처리(쿠키 만료처리)
