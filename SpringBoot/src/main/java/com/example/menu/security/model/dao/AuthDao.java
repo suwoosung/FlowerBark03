@@ -19,8 +19,11 @@ public class AuthDao {
 
 	private final SqlSessionTemplate session;
 
-	public User findUserByEmail(String email) {
-		return session.selectOne("auth.findUserByEmail" , email);
+	public User findUserByUserIdString(String userId) {
+	    return session.selectOne(
+	        "auth.findUserByUserIdString",
+	        userId
+	    );
 	}
 
 	public void insertUser(User user) {
@@ -34,7 +37,7 @@ public class AuthDao {
 	}
 
 	public User findUserByUserId(Long userId) {
-		return session.selectOne("auth.findUserByUserId" , userId);
+		return session.selectOne("auth.findUserByUserId", userId);
 	}
 
 	public void insertUserIdentities(UserIdentities userIdentities) {
@@ -51,6 +54,16 @@ public class AuthDao {
 
 	public User findUserByProvider(Map<String, Object> param) {
 		return session.selectOne("auth.findUserByProvider",param);
+	}
+	public User findUserByUserIdByLogin(String userId) {
+	    return session.selectOne("auth.findUserByUserIdByLogin", userId);
+	}
+
+	public void insertNormalUser(User user) {
+	    session.insert("auth.insertNormalUser", user);
+	}
+	public void insertOAuthUser(User user) {
+	    session.insert("auth.insertOAuthUser", user);
 	}
 	
 	

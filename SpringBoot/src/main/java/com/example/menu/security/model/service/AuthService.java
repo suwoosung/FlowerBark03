@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.menu.security.model.dao.AuthDao;
 import com.example.menu.security.model.dto.AuthDto.AuthResult;
 import com.example.menu.security.model.dto.AuthDto.LoginRequest;
+import com.example.menu.security.model.dto.AuthDto.SignupRequest;
 import com.example.menu.security.model.dto.AuthDto.User;
 import com.example.menu.security.model.dto.AuthDto.UserAuthority;
 import com.example.menu.security.model.dto.AuthDto.UserCredential;
@@ -30,15 +31,17 @@ public class AuthService {
 	private final JWTProvider jwt;
 	
 	
-	public boolean existsByEmail(String email) {
-		User user = authDao.findUserByEmail(email);
-		return user != null;
+	public boolean existsByUserId(String userId) {
+
+		User user = authDao.findUserByUserIdByLogin(userId);
+
+	    return user != null;
 	}
 
 
-	public AuthResult login(String email, String password) {
+	public AuthResult login(String userId, String password) {
 		// 1. 사용자 정보 조회
-		User user = authDao.findUserByEmail(email);
+		User user = authDao.findUserByUserIdByLogin(userId);
 		
 		if(!encoder.matches(password, user.getPassword())) {
 			throw new BadCredentialsException("비밀번호가 일치하지 않습니다.");
@@ -48,14 +51,14 @@ public class AuthService {
 		String accessToken = jwt.createAccessToken(user.getId() , 30);
 		String refreshToken = jwt.createRefreshToken(user.getId(), 7);
 		
-		User userNoPassword = User
-								.builder()
-								.id(user.getId())
-								.email(user.getEmail())
-								.profile(user.getProfile())
-								.name(user.getName())
-								.roles(user.getRoles())
-								.build();
+		User userNoPassword = User.builder()
+		        .id(user.getId())
+		        .userId(user.getUserId())
+		        .email(user.getEmail())
+		        .profile(user.getProfile())
+		        .name(user.getName())
+		        .roles(user.getRoles())
+		        .build();
 		return AuthResult.builder()
 				.accessToken(accessToken)
 				.refreshToken(refreshToken)
@@ -64,43 +67,54 @@ public class AuthService {
 	}
 
 	@Transactional
-	public AuthResult signup(LoginRequest req) {
-		String email = req.getEmail();
-		String password = req.getPassword();
+	public AuthResult signup(SignupRequest req) {
+		 System.out.println("[SIGNUP REQUEST] userId = " + req.getUserId());
 		
-		// 1) Users테이블에 데이터 추가
-		User user = User.builder()
-						.email(email)
-						.name(email.split("@")[0])
-						.build();	
-		authDao.insertUser(user);
-		
-		// 2) Credentail에 데이터 추가
-		UserCredential cred = UserCredential
-								.builder()
-								.userId(user.getId())
-								.password(encoder.encode(password))
-								.build();
-		authDao.insertCred(cred);
-		// 3) 권한추가
-		UserAuthority auth = UserAuthority
-								.builder()
-								.userId(user.getId())
-								.roles(List.of("ROLE_USER"))
-								.build();
-		authDao.insertUserRole(auth);		
-		
-		// 4) 회원가입 완료 후 , 토큰 발급
-		String accessToken = jwt.createAccessToken(user.getId() , 30);
-		String refreshToken = jwt.createRefreshToken(user.getId(), 7);
-		
-		user = authDao.findUserByUserId(user.getId()); // 비밀번호제외 유저정보
-		
-		return AuthResult.builder()
-				.accessToken(accessToken)
-				.refreshToken(refreshToken)
-				.user(user)
-				.build();
+
+	    String userId = req.getUserId();
+
+	    String email = req.getEmail();
+
+	    String name = req.getName();
+
+	    String password = req.getPassword();
+
+	    User user = User.builder()
+	            .userId(userId)
+	            .email(email)
+	            .name(name)
+	            .build();
+
+	    authDao.insertNormalUser(user);
+
+	    UserCredential cred = UserCredential.builder()
+	            .userId(user.getId())
+	            .password(encoder.encode(password))
+	            .build();
+
+	    authDao.insertCred(cred);
+
+	    UserAuthority auth = UserAuthority.builder()
+	            .userId(user.getId())
+	            .roles(List.of("ROLE_USER"))
+	            .build();
+
+	    authDao.insertUserRole(auth);
+
+	    String accessToken =
+	            jwt.createAccessToken(user.getId(), 30);
+
+	    String refreshToken =
+	            jwt.createRefreshToken(user.getId(), 7);
+
+	    user = authDao.findUserByUserId(user.getId());
+	    
+
+	    return AuthResult.builder()
+	            .accessToken(accessToken)
+	            .refreshToken(refreshToken)
+	            .user(user)
+	            .build();
 	}
 
 

@@ -13,8 +13,8 @@ public class AuthDto {
 	@NoArgsConstructor
 	@AllArgsConstructor
 	public static class LoginRequest{
-		private String email;
-		private String password;
+	    private String userId;
+	    private String password;
 	}
 	@Data
 	@NoArgsConstructor
@@ -31,12 +31,14 @@ public class AuthDto {
 	@AllArgsConstructor
 	@Builder
 	public static class User{
-		private Long id;
-		private String email;
-		private String password;
-		private String name;
-		private String profile;
-		private List<String> roles;
+	    private Long id;
+	    private String userId;
+	    private String email;
+	    private String password;
+	    private String name;
+	    private String profile;
+	    private String providerUserId;
+	    private List<String> roles;
 	}
 	
 	
@@ -68,6 +70,21 @@ public class AuthDto {
 		private String accessToken;
 		private String provider;
 		private String providerUserId;
+	}
+	
+	@Data
+	@NoArgsConstructor
+	@AllArgsConstructor
+	@Builder
+	public static class SignupRequest {
+
+	    private String userId;
+
+	    private String email;
+
+	    private String name;
+
+	    private String password;
 	}
 	
 	
