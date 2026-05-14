@@ -35,7 +35,7 @@ def root():
     return {"message": "AI Server Running"}
 
 
-@app.post("/api/counseling/chat", response_model=ChatResponse)
+@app.post("/chat", response_model=ChatResponse)
 def chat(req: ChatRequest):
     answer = generate_counseling_answer(req.message)
     return ChatResponse(answer=answer)

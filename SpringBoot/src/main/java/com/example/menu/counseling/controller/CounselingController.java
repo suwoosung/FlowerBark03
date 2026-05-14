@@ -10,18 +10,26 @@ import com.example.menu.counseling.model.dto.CounselingChatRequest;
 import com.example.menu.counseling.model.dto.CounselingChatResponse;
 import com.example.menu.counseling.service.CounselingService;
 
+import lombok.RequiredArgsConstructor;
+
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/counseling")
 public class CounselingController {
 	
 	private final CounselingService counselingService;
 	
-	public CounselingController(CounselingService counselingService) {
-		this.counselingService = counselingService;
-	}
-	
 	@PostMapping("/chat")
-	public ResponseEntity<CounselingChatResponse> chat(@RequestBody CounselingChatRequest request){
-		return ResponseEntity.ok(counselingService.chat(request));
+	public ResponseEntity<CounselingChatResponse> chat(
+			@RequestBody CounselingChatRequest request
+			){
+		
+		// 임시 userNo
+		Long userNo = 1L;
+		
+		CounselingChatResponse response =
+				counselingService.chat(request, userNo);
+		
+		return ResponseEntity.ok(response);
 	}
 }

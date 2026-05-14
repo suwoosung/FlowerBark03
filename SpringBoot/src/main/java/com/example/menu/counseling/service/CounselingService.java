@@ -5,6 +5,6 @@ import com.example.menu.counseling.model.dto.CounselingChatResponse;
 
 public interface CounselingService {
 	
-	CounselingChatResponse chat(CounselingChatRequest request);
+	CounselingChatResponse chat(CounselingChatRequest request, Long userNo);
 
 }

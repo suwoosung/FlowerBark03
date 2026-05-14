@@ -3,25 +3,63 @@ package com.example.menu.counseling.service;
 import org.springframework.stereotype.Service;
 
 import com.example.menu.counseling.client.AiChatClient;
+import com.example.menu.counseling.mapper.CounselingMapper;
 import com.example.menu.counseling.model.dto.CounselingChatRequest;
 import com.example.menu.counseling.model.dto.CounselingChatResponse;
+import com.example.menu.counseling.model.vo.CounselingMessage;
+import com.example.menu.counseling.model.vo.CounselingSession;
+
+import lombok.RequiredArgsConstructor;
 
 @Service
+@RequiredArgsConstructor
 public class CounselingServiceImpl implements CounselingService {
 
+	private final CounselingMapper counselingMapper;
 	private final AiChatClient aiChatClient;
 	
-	public CounselingServiceImpl(AiChatClient aiChatClient) {
-		this.aiChatClient = aiChatClient;
-	}
-	
 	@Override
-	public CounselingChatResponse chat(CounselingChatRequest request) {
-		String answer = aiChatClient.requestAnswer(request.getMessage());
+	public CounselingChatResponse chat(
+			CounselingChatRequest request,
+			Long userNo) {
 		
-		CounselingChatResponse response = new CounselingChatResponse();
-		response.setAnswer(answer);
+		Long sessionId = request.getSessionId();
+		
+		// 세션 생성
+		if(sessionId == null) {
+			CounselingSession session = new CounselingSession();
+			session.setUserNo(userNo);
+			
+			counselingMapper.insertChatSession(session);
+			
+			sessionId = session.getSessionId();
+		}
+		
+		// USER 메시지 저장
+		CounselingMessage userMessage = new CounselingMessage();
+		
+		userMessage.setSessionId(sessionId);
+		userMessage.setSender("USER");
+		userMessage.setContent(request.getMessage());
+		
+		counselingMapper.insertChatMsg(userMessage);
+		
+		// FastAPI 호출
+		CounselingChatResponse response = 
+				aiChatClient.chat(request.getMessage());
+		
+		// AI 메시지 저장
+		CounselingMessage aiMessage = new CounselingMessage();
+		
+		aiMessage.setSessionId(sessionId);
+		aiMessage.setSender("AI");
+		aiMessage.setContent(response.getAnswer());
+		
+		// sessionId 반환
+		response.setSessionId(sessionId);
 		
 		return response;
 	}
+	
+	
 }
