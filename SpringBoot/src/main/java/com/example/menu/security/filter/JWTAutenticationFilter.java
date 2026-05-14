@@ -34,8 +34,18 @@ public class JWTAutenticationFilter extends OncePerRequestFilter {
 	 * AccessToken 확인용 필터
 	 *  - 클라이언트가 headers로 전달한 토큰을 추출하여, 인증처리 및 인증토큰 생성
 	 *  */
+	
+	
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
 			throws ServletException, IOException {
+		// 개발 중 상담 API는 JWT 검사 제외
+		String path = request.getRequestURI();
+		
+		if (path.startsWith("/test/counseling")) {
+	            filterChain.doFilter(request, response);
+	            return;
+	        }
+		
 		// 1) 요청 헤더에서 인증토큰추출
 		try {
 			String header = request.getHeader("Authorization");
@@ -60,6 +70,7 @@ public class JWTAutenticationFilter extends OncePerRequestFilter {
 						.map( s -> new SimpleGrantedAuthority(s))
 						.toList());
 				// 6) 스레드 로컬에 토큰 저장cation(authToken);
+				SecurityContextHolder.getContext().setAuthentication(authToken);
 			}
 		}catch(ExpiredJwtException e) {
 			// 인증정보가 있었다면 초기화

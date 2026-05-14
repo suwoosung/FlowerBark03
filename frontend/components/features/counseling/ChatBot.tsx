@@ -38,7 +38,7 @@ export default function ChatBot() {
     setLoading(true);
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/counseling/chat`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/counseling/chat`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
