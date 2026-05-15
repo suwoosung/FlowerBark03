@@ -22,9 +22,15 @@ const authSlice = createSlice({
      * 로그인 성공 시 상태 업데이트
      * payload에 token과 user 정보가 함께 들어온다고 가정합니다.
      */
+<<<<<<< HEAD
     setAuth: (state, action: PayloadAction<{ token: string; user: UserProfile }>) => {
       state.isLoggedIn = true;
       state.token = action.payload.token;
+=======
+    setAuth: (state, action: PayloadAction<{ token?: string | null; user: UserProfile }>) => {
+      state.isLoggedIn = true;
+      state.token = action.payload.token ?? null;
+>>>>>>> origin/hmh
       state.user = action.payload.user;
     },
 
@@ -52,4 +58,8 @@ const authSlice = createSlice({
 export const { setAuth, logout, updateUser } = authSlice.actions;
 
 // store.ts에서 등록할 수 있도록 reducer를 export default 합니다.
+<<<<<<< HEAD
 export default authSlice.reducer;
+=======
+export default authSlice.reducer;
+>>>>>>> origin/hmh

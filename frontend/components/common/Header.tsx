@@ -1,6 +1,10 @@
 "use client";
 
 import { useAuth } from "@/hook/useAuth";
+<<<<<<< HEAD
+=======
+import clientAxios from "@/lib/clientAxios";
+>>>>>>> origin/hmh
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -14,6 +18,7 @@ export default function Header() {
     const elements = document.querySelectorAll("[data-translate]");
     const texts = Array.from(elements).map((el) => el.textContent || "");
     try {
+<<<<<<< HEAD
       const res = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/api/translate-bulk`,
         {
@@ -23,6 +28,12 @@ export default function Header() {
         }
       );
       const data = await res.json();
+=======
+      const { data } = await clientAxios.post("/translate-bulk", {
+        texts,
+        targetLang,
+      });
+>>>>>>> origin/hmh
       elements.forEach((el, i) => {
         el.textContent = data.translatedTexts[i];
       });
@@ -126,4 +137,8 @@ export default function Header() {
       </div>
     </header>
   );
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/hmh

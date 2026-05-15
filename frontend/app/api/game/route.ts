@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+<<<<<<< HEAD
 
 export async function POST(req: NextRequest) {
   try {
@@ -23,6 +24,18 @@ export async function POST(req: NextRequest) {
     // 4. 결과를 클라이언트에 그대로 전달
     return NextResponse.json(data, { status: response.status });
 
+=======
+import serverAxios, { cookieHeader, jsonResponse } from "@/lib/serverAxios";
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const response = await serverAxios.post("/game/results", body, {
+      headers: { Cookie: cookieHeader(req) },
+    });
+
+    return jsonResponse(response);
+>>>>>>> origin/hmh
   } catch (error) {
     console.error("[game route error]", error);
     return NextResponse.json(
@@ -30,4 +43,8 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/hmh

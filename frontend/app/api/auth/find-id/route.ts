@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+<<<<<<< HEAD
+=======
+import serverAxios, { jsonResponse } from "@/lib/serverAxios";
+>>>>>>> origin/hmh
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+<<<<<<< HEAD
 
     const response = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL}/api/auth/find-id`,
@@ -23,6 +28,11 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json(data, { status: 200 });
+=======
+    const response = await serverAxios.post("/auth/find-id", body);
+
+    return jsonResponse(response);
+>>>>>>> origin/hmh
   } catch (error) {
     console.error("[find-id route error]", error);
     return NextResponse.json(
@@ -30,4 +40,8 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/hmh

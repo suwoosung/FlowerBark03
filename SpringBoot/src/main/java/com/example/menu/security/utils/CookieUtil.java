@@ -26,8 +26,13 @@ public class CookieUtil {
 			String name, String value, long maxAge) {
 
 		return ResponseCookie.from(name, value)
+<<<<<<< HEAD
 				// refreshToken 만 httpOnly=true (JS 접근 차단)
 				.httpOnly(name.equals(REFERSH_COOKIE))
+=======
+				// accessToken/refreshToken은 JS에서 읽지 않고 요청 쿠키로만 사용한다.
+				.httpOnly(!name.equals(ROLE_COOKIE))
+>>>>>>> origin/hmh
 				.secure(false)   // 개발환경: false / 운영환경(HTTPS): true 로 변경
 				.path("/")
 				.sameSite("Lax") // CSRF 방어
@@ -57,4 +62,8 @@ public class CookieUtil {
 
 	    return null;
 	}
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/hmh

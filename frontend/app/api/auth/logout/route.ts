@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+<<<<<<< HEAD
 
 export async function POST(req: NextRequest) {
   try {
@@ -25,6 +26,17 @@ export async function POST(req: NextRequest) {
     });
 
     return res;
+=======
+import serverAxios, { cookieHeader, jsonResponse } from "@/lib/serverAxios";
+
+export async function POST(req: NextRequest) {
+  try {
+    const response = await serverAxios.post("/auth/logout", undefined, {
+      headers: { Cookie: cookieHeader(req) },
+    });
+
+    return jsonResponse(response);
+>>>>>>> origin/hmh
   } catch (error) {
     console.error("[logout route error]", error);
     return NextResponse.json(
@@ -32,4 +44,8 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/hmh

@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+<<<<<<< HEAD
 import { useSelector } from "react-redux";
 import { RootState } from "@/store/store";
+=======
+>>>>>>> origin/hmh
 import Input from "@/components/common/Input";
 import Button from "@/components/common/Button";
 import clientAxios from "@/lib/clientAxios";
@@ -15,7 +18,10 @@ interface Props {
 
 export default function PostEditor({ mode, postId }: Props) {
   const router = useRouter();
+<<<<<<< HEAD
   const { token } = useSelector((state: RootState) => state.auth);
+=======
+>>>>>>> origin/hmh
   const [form, setForm] = useState({ title: "", content: "" });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -42,6 +48,7 @@ export default function PostEditor({ mode, postId }: Props) {
     setLoading(true);
     setError("");
     try {
+<<<<<<< HEAD
       const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
 
       if (mode === "create") {
@@ -49,6 +56,13 @@ export default function PostEditor({ mode, postId }: Props) {
         router.push("/community");
       } else {
         await clientAxios.put(`/community/${postId}`, form, { headers: authHeader });
+=======
+      if (mode === "create") {
+        await clientAxios.post("/community", form);
+        router.push("/community");
+      } else {
+        await clientAxios.put(`/community/${postId}`, form);
+>>>>>>> origin/hmh
         router.push(`/community/${postId}`);
       }
     } catch (err: any) {
@@ -108,4 +122,8 @@ export default function PostEditor({ mode, postId }: Props) {
       </div>
     </div>
   );
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/hmh

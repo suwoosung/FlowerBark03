@@ -11,7 +11,15 @@ interface DiaryEntry {
   date: string;
 }
 
+<<<<<<< HEAD
 export default function DiaryCalendar() {
+=======
+interface DiaryDetailProps {
+  diaryId?: string;
+}
+
+export default function DiaryCalendar({ diaryId: _diaryId }: DiaryDetailProps) {
+>>>>>>> origin/hmh
   const router = useRouter();
 
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -280,4 +288,8 @@ export default function DiaryCalendar() {
       )}
     </div>
   );
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/hmh

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Post } from '@/types/community';
+<<<<<<< HEAD
 
 export const useCommunity = () => {
   const [posts, setPosts] = useState<Post[]>([]);
@@ -9,6 +10,16 @@ export const useCommunity = () => {
     try {
       const response = await fetch(`${API_URL}/api/v1/posts`);
       const data = await response.json();
+=======
+import clientAxios from '@/lib/clientAxios';
+
+export const useCommunity = () => {
+  const [posts, setPosts] = useState<Post[]>([]);
+
+  const fetchPosts = async () => {
+    try {
+      const { data } = await clientAxios.get('/posts');
+>>>>>>> origin/hmh
       setPosts(data);
     } catch (error) {
       console.error("게시글 로딩 실패", error);
@@ -16,6 +27,7 @@ export const useCommunity = () => {
   };
 
   const createPost = async (postData: Partial<Post>) => {
+<<<<<<< HEAD
     await fetch(`${API_URL}/api/v1/posts`, {
       method: 'POST',
       headers: { 
@@ -28,3 +40,10 @@ export const useCommunity = () => {
 
   return { posts, fetchPosts, createPost };
 };
+=======
+    await clientAxios.post('/posts', postData);
+  };
+
+  return { posts, fetchPosts, createPost };
+};
+>>>>>>> origin/hmh

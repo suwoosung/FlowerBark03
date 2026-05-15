@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+<<<<<<< HEAD
 import { useDispatch } from "react-redux";
+=======
+>>>>>>> origin/hmh
 
 export default function UserInfoInitializer({
   children,
 }: {
   children: React.ReactNode;
 }) {
+<<<<<<< HEAD
   const dispatch = useDispatch();
   const [initialized, setInitialized] = useState(false);
 
@@ -47,6 +51,14 @@ export default function UserInfoInitializer({
   }, [dispatch]);
 
   // 🔥 초기화 완료 전 로딩 UI (멈춤 방지 핵심)
+=======
+  const [initialized, setInitialized] = useState(false);
+
+  useEffect(() => {
+    setInitialized(true);
+  }, []);
+
+>>>>>>> origin/hmh
   if (!initialized) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#4a4a4a] text-white">
@@ -58,4 +70,8 @@ export default function UserInfoInitializer({
   }
 
   return <>{children}</>;
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/hmh

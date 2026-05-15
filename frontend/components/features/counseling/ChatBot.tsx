@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+<<<<<<< HEAD
 import { useSelector } from "react-redux";
 import { RootState } from "@/store/store";
+=======
+>>>>>>> origin/hmh
 import ChatMessageList from "./ChatMessageList";
 import ChatInput from "./ChatInput";
 import clientAxios from "@/lib/clientAxios";
@@ -15,7 +18,10 @@ export interface Message {
 }
 
 export default function ChatBot() {
+<<<<<<< HEAD
   const { token } = useSelector((state: RootState) => state.auth);
+=======
+>>>>>>> origin/hmh
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 0,
@@ -39,6 +45,7 @@ export default function ChatBot() {
     setLoading(true);
 
     try {
+<<<<<<< HEAD
       const { data } = await clientAxios.post(
         "/counseling/chat",
         { message: text },
@@ -46,6 +53,11 @@ export default function ChatBot() {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         }
       );
+=======
+      const { data } = await clientAxios.post("/counseling/chat", {
+        message: text,
+      });
+>>>>>>> origin/hmh
 
       const aiMsg: Message = {
         id: Date.now() + 1,
@@ -76,4 +88,8 @@ export default function ChatBot() {
       <ChatInput onSend={handleSend} disabled={loading} />
     </div>
   );
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/hmh

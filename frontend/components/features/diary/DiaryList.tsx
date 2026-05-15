@@ -26,7 +26,11 @@ const EMOTIONS: Record<string, string> = {
 
 export default function DiaryList() {
   const router = useRouter();
+<<<<<<< HEAD
   const { isLoggedIn, token } = useSelector((state: RootState) => state.auth);
+=======
+  const { isLoggedIn } = useSelector((state: RootState) => state.auth);
+>>>>>>> origin/hmh
 
   const [diaries, setDiaries] = useState<DiaryItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,9 +41,13 @@ export default function DiaryList() {
 
   const fetchDiaries = async () => {
     try {
+<<<<<<< HEAD
       const { data } = await clientAxios.get("/diary", {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
+=======
+      const { data } = await clientAxios.get("/diaries");
+>>>>>>> origin/hmh
       setDiaries(data.content ?? data ?? []);
     } catch (err) {
       console.error(err);
@@ -116,4 +124,8 @@ export default function DiaryList() {
       <Footer />
     </div>
   );
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/hmh

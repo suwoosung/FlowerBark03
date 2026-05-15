@@ -2,15 +2,21 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+<<<<<<< HEAD
 import { useSelector } from "react-redux";
 import { RootState } from "@/store/store";
+=======
+>>>>>>> origin/hmh
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
 import clientAxios from "@/lib/clientAxios";
 
 export default function CreatePost() {
   const router = useRouter();
+<<<<<<< HEAD
   const { token } = useSelector((state: RootState) => state.auth);
+=======
+>>>>>>> origin/hmh
 
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -29,7 +35,10 @@ export default function CreatePost() {
       await clientAxios.post("/community", formData, {
         headers: {
           "Content-Type": "multipart/form-data",
+<<<<<<< HEAD
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
+=======
+>>>>>>> origin/hmh
         },
       });
       router.push("/community?tab=community");
@@ -106,4 +115,8 @@ export default function CreatePost() {
       <Footer />
     </div>
   );
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/hmh

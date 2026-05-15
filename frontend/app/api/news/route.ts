@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+<<<<<<< HEAD
 
 export async function GET(req: NextRequest) {
   const params = req.nextUrl.search;
@@ -8,11 +9,25 @@ export async function GET(req: NextRequest) {
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch (err) {
+=======
+import serverAxios, { cookieHeader, jsonResponse } from "@/lib/serverAxios";
+
+export async function GET(req: NextRequest) {
+  try {
+    const response = await serverAxios.get(`/news${req.nextUrl.search}`, {
+      headers: { Cookie: cookieHeader(req) },
+    });
+
+    return jsonResponse(response);
+  } catch (error) {
+    console.error("[news route error]", error);
+>>>>>>> origin/hmh
     return NextResponse.json({ content: [], totalPages: 0 }, { status: 500 });
   }
 }
 
 export async function POST(req: NextRequest) {
+<<<<<<< HEAD
   const token = req.headers.get("Authorization");
 
   // 관리자 권한 확인
@@ -44,3 +59,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ message: "서버 오류" }, { status: 500 });
   }
 }
+=======
+  try {
+    const body = await req.json();
+    const response = await serverAxios.post("/news", body, {
+      headers: { Cookie: cookieHeader(req) },
+    });
+
+    return jsonResponse(response);
+  } catch (error) {
+    console.error("[news route error]", error);
+    return NextResponse.json({ message: "서버 오류" }, { status: 500 });
+  }
+}
+>>>>>>> origin/hmh

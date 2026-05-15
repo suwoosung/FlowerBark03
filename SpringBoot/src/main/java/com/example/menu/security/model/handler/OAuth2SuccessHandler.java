@@ -44,7 +44,11 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
         
         // 기존 CookieUtil을 사용한 쿠키 생성
         ResponseCookie accessCookie = CookieUtil.createTokenCookie(CookieUtil.ACCESS_COOKIE, accessToken, 30);
+<<<<<<< HEAD
         ResponseCookie refreshCookie = CookieUtil.createTokenCookie(CookieUtil.REFERSH_COOKIE, refreshToken, 60 * 24 * 7); // 7일
+=======
+        ResponseCookie refreshCookie = CookieUtil.createTokenCookie(CookieUtil.REFERSH_COOKIE, refreshToken, 7); // 7일
+>>>>>>> origin/hmh
         ResponseCookie roleCookie = CookieUtil.createTokenCookie(CookieUtil.ROLE_COOKIE, roles, 30);
         
         response.addHeader(HttpHeaders.SET_COOKIE, accessCookie.toString());
@@ -59,4 +63,8 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
         log.info("OAuth2 Success: Redirecting to {}", redirect);
         response.sendRedirect(redirect);
     }
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/hmh

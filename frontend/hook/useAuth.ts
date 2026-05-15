@@ -43,7 +43,11 @@ export const useAuth = () => {
       };
 
       dispatch(setAuth({
+<<<<<<< HEAD
         token: data.accessToken ?? null,
+=======
+        token: null,
+>>>>>>> origin/hmh
         user: userData,
       }));
 
@@ -76,4 +80,8 @@ export const useAuth = () => {
   };
 
   return { login, logout, isLoading, isLoggedIn, user };
+<<<<<<< HEAD
 };
+=======
+};
+>>>>>>> origin/hmh

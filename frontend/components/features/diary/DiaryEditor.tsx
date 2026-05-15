@@ -2,8 +2,11 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+<<<<<<< HEAD
 import { useSelector } from "react-redux";
 import { RootState } from "@/store/store";
+=======
+>>>>>>> origin/hmh
 import Input from "@/components/common/Input";
 import Button from "@/components/common/Button";
 import clientAxios from "@/lib/clientAxios";
@@ -16,7 +19,10 @@ interface DiaryEditorProps {
 
 export default function DiaryEditor({ mode, diaryId, initialData }: DiaryEditorProps) {
   const router = useRouter();
+<<<<<<< HEAD
   const { token } = useSelector((state: RootState) => state.auth);
+=======
+>>>>>>> origin/hmh
   const [formData, setFormData] = useState({ title: "", content: "" });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -31,9 +37,13 @@ export default function DiaryEditor({ mode, diaryId, initialData }: DiaryEditorP
 
   const fetchDiary = async () => {
     try {
+<<<<<<< HEAD
       const { data } = await clientAxios.get(`/v1/diaries/${diaryId}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
+=======
+      const { data } = await clientAxios.get(`/diaries/${diaryId}`);
+>>>>>>> origin/hmh
       setFormData({ title: data.title, content: data.content });
     } catch (err) {
       console.error("일기 로딩 실패", err);
@@ -48,12 +58,19 @@ export default function DiaryEditor({ mode, diaryId, initialData }: DiaryEditorP
     setLoading(true);
     setError("");
     try {
+<<<<<<< HEAD
       const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
 
       if (mode === "create") {
         await clientAxios.post("/v1/diaries", formData, { headers: authHeader });
       } else {
         await clientAxios.put(`/v1/diaries/${diaryId}`, formData, { headers: authHeader });
+=======
+      if (mode === "create") {
+        await clientAxios.post("/diaries", formData);
+      } else {
+        await clientAxios.put(`/diaries/${diaryId}`, formData);
+>>>>>>> origin/hmh
       }
       router.push("/diary");
       router.refresh();
@@ -113,4 +130,8 @@ export default function DiaryEditor({ mode, diaryId, initialData }: DiaryEditorP
       </div>
     </div>
   );
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/hmh
