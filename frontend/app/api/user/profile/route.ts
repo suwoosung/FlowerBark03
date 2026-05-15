@@ -1,42 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
+import { axiosErrorResponse, cookieHeader, serverAxios } from "@/lib/serverAxios";
 
-// 내 정보 조회
 export async function GET(req: NextRequest) {
-  const token = req.headers.get("Authorization");
-
   try {
-    const res = await fetch(`${process.env.BACKEND_URL}/api/user/profile`, {
-      method: "GET",
-      headers: {
-        Authorization: token ?? "",
-      },
+    const { data, status } = await serverAxios.get("/user/profile", {
+      headers: cookieHeader(req),
     });
 
-    const data = await res.json();
-    return NextResponse.json(data, { status: res.status });
-  } catch (err) {
-    return NextResponse.json({ message: "서버 오류" }, { status: 500 });
+    return NextResponse.json(data, { status });
+  } catch (error) {
+    console.error("[user profile get route error]", error);
+    return axiosErrorResponse(error, "프로필 조회 중 오류가 발생했습니다.");
   }
 }
 
-// 닉네임 수정
 export async function PUT(req: NextRequest) {
-  const token = req.headers.get("Authorization");
-  const body = await req.json();
-
   try {
-    const res = await fetch(`${process.env.BACKEND_URL}/api/user/profile`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: token ?? "",
-      },
-      body: JSON.stringify(body),
+    const body = await req.json();
+    const { data, status } = await serverAxios.put("/user/profile", body, {
+      headers: cookieHeader(req),
     });
 
-    const data = await res.json();
-    return NextResponse.json(data, { status: res.status });
-  } catch (err) {
-    return NextResponse.json({ message: "서버 오류" }, { status: 500 });
+    return NextResponse.json(data, { status });
+  } catch (error) {
+    console.error("[user profile put route error]", error);
+    return axiosErrorResponse(error, "프로필 수정 중 오류가 발생했습니다.");
   }
 }

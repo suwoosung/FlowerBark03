@@ -18,7 +18,6 @@ export default function LoginForm() {
     password: "",
   });
 
-  const [saveId, setSaveId] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -36,10 +35,6 @@ export default function LoginForm() {
 
     try {
       await login(form.userId, form.password);
-
-      if (saveId) {
-        localStorage.setItem("savedId", form.userId);
-      }
 
       router.push("/");
     } catch (err: any) {
@@ -143,16 +138,6 @@ export default function LoginForm() {
 
 
 
-
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={saveId}
-                    onChange={(e) => setSaveId(e.target.checked)}
-                    className="h-4 w-4"
-                  />
-                  로그인 저장
-                </label>
 
               </div>
 

@@ -1,19 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { axiosErrorResponse, cookieHeader, serverAxios } from "@/lib/serverAxios";
 
-// 회원 탈퇴
 export async function DELETE(req: NextRequest) {
-  const token = req.headers.get("Authorization");
-
   try {
-    const res = await fetch(`${process.env.BACKEND_URL}/api/user`, {
-      method: "DELETE",
-      headers: {
-        Authorization: token ?? "",
-      },
+    const { data, status } = await serverAxios.delete("/user", {
+      headers: cookieHeader(req),
     });
 
-    return NextResponse.json({ message: "탈퇴 완료" }, { status: res.status });
-  } catch (err) {
-    return NextResponse.json({ message: "서버 오류" }, { status: 500 });
+    return NextResponse.json(data ?? { message: "탈퇴 완료" }, { status });
+  } catch (error) {
+    console.error("[user route error]", error);
+    return axiosErrorResponse(error, "회원 탈퇴 중 오류가 발생했습니다.");
   }
 }

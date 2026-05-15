@@ -1,33 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { axiosErrorResponse, cookieHeader, serverAxios } from "@/lib/serverAxios";
 
 export async function POST(req: NextRequest) {
   try {
-    // 1. 게임 결과 데이터(점수, 게임 모드 등)와 인증 토큰 추출
     const body = await req.json();
-    const accessToken = req.headers.get("Authorization");
-
-    // 2. Spring Boot 서버의 게임 관련 엔드포인트로 데이터 전송
-    // 예: /api/v1/game/results 또는 /api/v1/game/session
-    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/game/results`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": accessToken || "",
-      },
-      body: JSON.stringify(body),
+    const { data, status } = await serverAxios.post("/game/results", body, {
+      headers: cookieHeader(req),
     });
 
-    // 3. 백엔드 응답 확인
-    const data = await response.json();
-
-    // 4. 결과를 클라이언트에 그대로 전달
-    return NextResponse.json(data, { status: response.status });
-
+    return NextResponse.json(data, { status });
   } catch (error) {
     console.error("[game route error]", error);
-    return NextResponse.json(
-      { message: "게임 데이터 처리 중 서버 오류가 발생했습니다." },
-      { status: 500 }
-    );
+    return axiosErrorResponse(error, "게임 데이터 처리 중 오류가 발생했습니다.");
   }
 }

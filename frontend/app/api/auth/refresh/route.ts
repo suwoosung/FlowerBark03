@@ -1,58 +1,26 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import {
+  axiosErrorResponse,
+  cookieHeader,
+  jsonWithSetCookie,
+  serverAxios,
+} from "@/lib/serverAxios";
 
 export async function POST(req: NextRequest) {
   try {
-    const refreshToken = req.cookies.get("refreshToken")?.value;
-
-    if (!refreshToken) {
-      return NextResponse.json(
-        { message: "리프레시 토큰이 없습니다." },
-        { status: 401 }
-      );
-    }
-
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/auth/refresh`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${refreshToken}`,
-        },
-      }
+    const response = await serverAxios.post(
+      "/auth/refresh",
+      {},
+      { headers: cookieHeader(req) }
     );
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      return NextResponse.json(
-        { message: data.message || "토큰 갱신 실패" },
-        { status: response.status }
-      );
-    }
-
-    const res = NextResponse.json(
-      { accessToken: data.accessToken },
-      { status: 200 }
+    return jsonWithSetCookie(
+      response.data,
+      response.status,
+      response.headers["set-cookie"]
     );
-
-    // 새 refreshToken이 있으면 쿠키 갱신
-    if (data.refreshToken) {
-      res.cookies.set("refreshToken", data.refreshToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
-        path: "/",
-        maxAge: 60 * 60 * 24 * 14,
-      });
-    }
-
-    return res;
   } catch (error) {
     console.error("[refresh route error]", error);
-    return NextResponse.json(
-      { message: "서버 오류가 발생했습니다." },
-      { status: 500 }
-    );
+    return axiosErrorResponse(error, "토큰 갱신에 실패했습니다.");
   }
 }

@@ -28,9 +28,6 @@ export default function MyPage() {
     setLoading(true);
 
     try {
-      // ✅ fetch → axios 변경
-      // ✅ Authorization 제거
-      // ✅ 쿠키 기반 인증 사용
       const response = await clientAxios.put("/user/profile", {
         nickname,
       });
@@ -56,9 +53,6 @@ export default function MyPage() {
     }
 
     try {
-      // ✅ fetch 제거
-      // ✅ Authorization 제거
-      // ✅ 쿠키 자동 전송
       await clientAxios.delete("/user");
 
       logout();
