@@ -52,8 +52,10 @@ public class CounselingServiceImpl implements CounselingService {
 		CounselingMessage aiMessage = new CounselingMessage();
 		
 		aiMessage.setSessionId(sessionId);
-		aiMessage.setSender("AI");
+		aiMessage.setSender("ASSISTANT");
 		aiMessage.setContent(response.getAnswer());
+		
+		counselingMapper.insertChatMsg(aiMessage);
 		
 		// sessionId 반환
 		response.setSessionId(sessionId);

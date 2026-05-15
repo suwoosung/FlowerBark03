@@ -173,14 +173,16 @@
             IDEN_NO,
             USER_NO,
             PROVIDER,
-            PROVIDER_USER_NO
+            PROVIDER_USER_NO,
+            CONNECT_DATE
         )
         VALUES
         (
             SEQ_IDEN_NO.NEXTVAL,
             #{userId},
             #{provider},
-            #{providerUserId}
+            #{providerUserId},
+            SYSDATE
         )
     </insert>
 
