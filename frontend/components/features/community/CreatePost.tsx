@@ -6,6 +6,7 @@ import { useSelector } from "react-redux";
 import { RootState } from "@/store/store";
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
+import clientAxios from "@/lib/clientAxios";
 
 export default function CreatePost() {
   const router = useRouter();
@@ -24,10 +25,12 @@ export default function CreatePost() {
       formData.append("title", title);
       formData.append("content", content);
       if (file) formData.append("image", file);
-      await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/community`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: formData,
+
+      await clientAxios.post("/community", formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
       });
       router.push("/community?tab=community");
     } catch (err) {

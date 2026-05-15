@@ -49,11 +49,14 @@ public class SecurityConfig {
 			//. oauth2인증설정
 			.oauth2Login( oauth -> oauth
 					.userInfoEndpoint( u -> u.userService(service))
-					.successHandler(handler)					
+					.successHandler(handler)
+					.failureHandler((req, res, ex) -> {
+						res.sendRedirect("http://localhost:3000/login");
+					})
 					)
 			.authorizeHttpRequests( auth ->
 					auth
-					.requestMatchers("/auth/login","/auth/signup","/auth/logout","/auth/refresh").permitAll()
+					.requestMatchers("/auth/login","/auth/signup","/auth/logout","/auth/refresh", "/counseling/**").permitAll()
 					.requestMatchers("/oauth2/**","/login**","/error").permitAll()
 					.requestMatchers("/**").authenticated()
 			);

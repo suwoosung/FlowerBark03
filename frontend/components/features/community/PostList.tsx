@@ -7,6 +7,7 @@ import { RootState } from "@/store/store";
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
 import Pagination from "@/components/common/Pagination";
+import clientAxios from "@/lib/clientAxios";
 
 interface Post {
   postId: number;
@@ -50,11 +51,15 @@ export default function PostList() {
   const fetchPosts = async (page: number, tab: TabType, kw: string, sort: SortType) => {
     setLoading(true);
     try {
-      const endpoint = tab === "community"
-        ? `/api/community?page=${page - 1}&size=10&sort=${sort}${kw ? `&keyword=${kw}` : ""}`
-        : `/api/news?page=${page - 1}&size=10&sort=${sort}${kw ? `&keyword=${kw}` : ""}`;
-      const res = await fetch(endpoint);
-      const data = await res.json();
+      const endpoint = tab === "community" ? "/community" : "/news";
+      const { data } = await clientAxios.get(endpoint, {
+        params: {
+          page: page - 1,
+          size: 10,
+          sort,
+          ...(kw ? { keyword: kw } : {}),
+        },
+      });
       setPosts(data.content ?? []);
       setTotalPages(data.totalPages ?? 1);
     } catch (err) {
@@ -77,10 +82,13 @@ export default function PostList() {
     e.stopPropagation();
     if (!isLoggedIn) return alert("로그인이 필요합니다.");
     try {
-      await fetch(`/api/community/${postId}/like`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      await clientAxios.post(
+        `/community/${postId}/like`,
+        {},
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        }
+      );
       setPosts((prev) =>
         prev.map((p) => p.postId === postId ? { ...p, likeCount: p.likeCount + 1 } : p)
       );
@@ -131,16 +139,12 @@ export default function PostList() {
           >
             검색
           </button>
-
-          {/* 커뮤니티 탭일 때만 글쓰기 표시 — 뉴스는 관리자만 생성 가능 */}
-          {activeTab === "community" && (
-            <button
-              onClick={() => router.push("/community/create")}
-              className="px-4 py-2.5 bg-blue-500 text-white rounded-xl text-sm font-medium hover:bg-blue-600 transition"
-            >
-              글쓰기
-            </button>
-          )}
+          <button
+            onClick={() => router.push("/community/create")}
+            className="px-4 py-2.5 bg-blue-500 text-white rounded-xl text-sm font-medium hover:bg-blue-600 transition"
+          >
+            글쓰기
+          </button>
         </div>
 
         <div className="flex gap-4 border-b border-gray-200 mb-6">

@@ -2,46 +2,66 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useSelector } from "react-redux";
+import { RootState } from "@/store/store";
 import Input from "@/components/common/Input";
 import Button from "@/components/common/Button";
+import clientAxios from "@/lib/clientAxios";
 
 interface DiaryEditorProps {
   mode: "create" | "edit";
-  diaryId?: string; // 수정을 위해 diaryId 추가
+  diaryId?: string;
   initialData?: { title: string; content: string };
 }
 
 export default function DiaryEditor({ mode, diaryId, initialData }: DiaryEditorProps) {
   const router = useRouter();
-  const [formData, setFormData] = useState({
-    title: "",
-    content: "",
-  });
+  const { token } = useSelector((state: RootState) => state.auth);
+  const [formData, setFormData] = useState({ title: "", content: "" });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  // 1. 초기 데이터 설정 (initialData가 들어오거나 모드가 바뀔 때)
   useEffect(() => {
     if (mode === "edit" && initialData) {
-      setFormData({
-        title: initialData.title,
-        content: initialData.content,
-      });
+      setFormData({ title: initialData.title, content: initialData.content });
+    } else if (mode === "edit" && diaryId) {
+      fetchDiary();
     }
-  }, [mode, initialData]);
+  }, [mode, initialData, diaryId]);
+
+  const fetchDiary = async () => {
+    try {
+      const { data } = await clientAxios.get(`/v1/diaries/${diaryId}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      setFormData({ title: data.title, content: data.content });
+    } catch (err) {
+      console.error("일기 로딩 실패", err);
+    }
+  };
 
   const handleSubmit = async () => {
+    if (!formData.title.trim() || !formData.content.trim()) {
+      setError("제목과 내용을 입력해주세요.");
+      return;
+    }
+    setLoading(true);
+    setError("");
     try {
+      const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
+
       if (mode === "create") {
-        // API 호출: POST /api/diary
-        console.log("새 일기 저장:", formData);
+        await clientAxios.post("/v1/diaries", formData, { headers: authHeader });
       } else {
-        // API 호출: PUT /api/diary/${diaryId}
-        console.log(`일기 ${diaryId} 수정:`, formData);
+        await clientAxios.put(`/v1/diaries/${diaryId}`, formData, { headers: authHeader });
       }
-      
       router.push("/diary");
-      router.refresh(); // 데이터 갱신을 위해 페이지 리프레시
-    } catch (error) {
-      console.error("저장 실패:", error);
+      router.refresh();
+    } catch (err: any) {
+      setError(err.message || "저장 실패");
+      console.error("저장 실패:", err);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -72,18 +92,21 @@ export default function DiaryEditor({ mode, diaryId, initialData }: DiaryEditorP
         onChange={(e) => setFormData({ ...formData, content: e.target.value })}
       />
 
+      {error && <p className="text-sm text-red-500">{error}</p>}
+
       <div className="flex gap-3 mt-2">
-        <Button 
-          className="flex-1 py-3 text-gray-500 font-medium" 
-          variant="outline" 
+        <Button
+          className="flex-1 py-3 text-gray-500 font-medium"
+          variant="outline"
           onClick={() => router.back()}
         >
           취소
         </Button>
-        <Button 
-          className="flex-1 py-3 font-bold" 
+        <Button
+          className="flex-1 py-3 font-bold"
           onClick={handleSubmit}
-          disabled={!formData.title.trim() || !formData.content.trim()} // 빈 값 체크
+          loading={loading}
+          disabled={!formData.title.trim() || !formData.content.trim()}
         >
           {mode === "create" ? "일기 저장" : "수정 완료"}
         </Button>
