@@ -1,30 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import serverAxios, { cookieHeader, jsonResponse } from "@/lib/serverAxios";
 
 export async function POST(req: NextRequest) {
   try {
-    const refreshToken = req.cookies.get("refreshToken")?.value;
-
-    if (refreshToken) {
-      await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/auth/logout`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${refreshToken}`,
-        },
-      });
-    }
-
-    const res = NextResponse.json({ message: "로그아웃 성공" }, { status: 200 });
-
-    res.cookies.set("refreshToken", "", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      path: "/",
-      maxAge: 0,
+    const response = await serverAxios.post("/auth/logout", undefined, {
+      headers: { Cookie: cookieHeader(req) },
     });
 
-    return res;
+    return jsonResponse(response);
   } catch (error) {
     console.error("[logout route error]", error);
     return NextResponse.json(

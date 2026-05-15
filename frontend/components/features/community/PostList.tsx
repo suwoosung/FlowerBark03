@@ -27,7 +27,7 @@ type SortType = "Relevant" | "Latest" | "Top";
 export default function PostList() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { isLoggedIn, token } = useSelector((state: RootState) => state.auth);
+  const { isLoggedIn } = useSelector((state: RootState) => state.auth);
 
   const initialTab = (searchParams.get("tab") as TabType) || "community";
   const [activeTab, setActiveTab] = useState<TabType>(initialTab);
@@ -84,10 +84,7 @@ export default function PostList() {
     try {
       await clientAxios.post(
         `/community/${postId}/like`,
-        {},
-        {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        }
+        {}
       );
       setPosts((prev) =>
         prev.map((p) => p.postId === postId ? { ...p, likeCount: p.likeCount + 1 } : p)

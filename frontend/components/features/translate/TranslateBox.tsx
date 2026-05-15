@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import clientAxios from "@/lib/clientAxios";
 import LanguageSelector from "./LanguageSelector";
 
 export default function TranslateBox() {
@@ -19,24 +20,11 @@ export default function TranslateBox() {
     setError("");
 
     try {
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/gpt-translate`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            text: inputText,
-            sourceLang,
-            targetLang,
-          }),
-        }
-      );
-
-      if (!res.ok) throw new Error("번역 실패");
-
-      const data = await res.json();
+      const { data } = await clientAxios.post("/gpt-translate", {
+        text: inputText,
+        sourceLang,
+        targetLang,
+      });
 
       setOutputText(data.translatedText ?? "");
     } catch (err) {

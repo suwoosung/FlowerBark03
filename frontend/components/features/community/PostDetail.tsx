@@ -31,7 +31,7 @@ export default function PostDetail() {
   const { postId } = useParams();
   const searchParams = useSearchParams();
   const tab = searchParams.get("tab") ?? "community";
-  const { isLoggedIn, token } = useSelector((state: RootState) => state.auth);
+  const { isLoggedIn } = useSelector((state: RootState) => state.auth);
 
   const [post, setPost] = useState<Post | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
@@ -68,10 +68,7 @@ export default function PostDetail() {
     try {
       await clientAxios.post(
         `/community/${postId}/comments`,
-        { content: commentInput },
-        {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        }
+        { content: commentInput }
       );
       setCommentInput("");
       fetchComments();
@@ -83,9 +80,7 @@ export default function PostDetail() {
   const handleDelete = async () => {
     if (!confirm("삭제하시겠습니까?")) return;
     try {
-      await clientAxios.delete(`/community/${postId}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
+      await clientAxios.delete(`/community/${postId}`);
       router.push(`/community?tab=${tab}`);
     } catch (err) {
       console.error(err);

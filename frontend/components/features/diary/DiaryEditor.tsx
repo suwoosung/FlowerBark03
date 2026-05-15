@@ -2,8 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useSelector } from "react-redux";
-import { RootState } from "@/store/store";
 import Input from "@/components/common/Input";
 import Button from "@/components/common/Button";
 import clientAxios from "@/lib/clientAxios";
@@ -16,7 +14,6 @@ interface DiaryEditorProps {
 
 export default function DiaryEditor({ mode, diaryId, initialData }: DiaryEditorProps) {
   const router = useRouter();
-  const { token } = useSelector((state: RootState) => state.auth);
   const [formData, setFormData] = useState({ title: "", content: "" });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -31,9 +28,7 @@ export default function DiaryEditor({ mode, diaryId, initialData }: DiaryEditorP
 
   const fetchDiary = async () => {
     try {
-      const { data } = await clientAxios.get(`/v1/diaries/${diaryId}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
+      const { data } = await clientAxios.get(`/diaries/${diaryId}`);
       setFormData({ title: data.title, content: data.content });
     } catch (err) {
       console.error("일기 로딩 실패", err);
@@ -48,12 +43,10 @@ export default function DiaryEditor({ mode, diaryId, initialData }: DiaryEditorP
     setLoading(true);
     setError("");
     try {
-      const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
-
       if (mode === "create") {
-        await clientAxios.post("/v1/diaries", formData, { headers: authHeader });
+        await clientAxios.post("/diaries", formData);
       } else {
-        await clientAxios.put(`/v1/diaries/${diaryId}`, formData, { headers: authHeader });
+        await clientAxios.put(`/diaries/${diaryId}`, formData);
       }
       router.push("/diary");
       router.refresh();

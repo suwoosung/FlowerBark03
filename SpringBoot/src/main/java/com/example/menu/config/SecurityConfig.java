@@ -70,13 +70,17 @@ public class SecurityConfig {
 		CorsConfiguration config = new CorsConfiguration();
 		
 		// 허용 Origin설정
-		config.setAllowedOrigins(List.of("http://localhost:3000"));
+		config.setAllowedOrigins(List.of(
+				"http://localhost:3000",
+				"http://127.0.0.1:3000",
+				"http://192.168.10.33:3000"
+		));
 		
 		// 허용 메서드 설정
-		config.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE"));
+		config.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));
 		// 허용 헤더설정
 		config.setAllowedHeaders(List.of("*"));
-		config.setExposedHeaders(List.of("Location","Authorization"));
+		config.setExposedHeaders(List.of("Location"));
 		config.setAllowCredentials(true);//세션,쿠키 허용설정
 		config.setMaxAge(3600L);
 		
@@ -94,7 +98,6 @@ public class SecurityConfig {
 	}
 	
 }
-
 
 
 

@@ -22,9 +22,9 @@ const authSlice = createSlice({
      * 로그인 성공 시 상태 업데이트
      * payload에 token과 user 정보가 함께 들어온다고 가정합니다.
      */
-    setAuth: (state, action: PayloadAction<{ token: string; user: UserProfile }>) => {
+    setAuth: (state, action: PayloadAction<{ token?: string | null; user: UserProfile }>) => {
       state.isLoggedIn = true;
-      state.token = action.payload.token;
+      state.token = action.payload.token ?? null;
       state.user = action.payload.user;
     },
 

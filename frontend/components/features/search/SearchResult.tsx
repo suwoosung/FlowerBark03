@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import clientAxios from "@/lib/clientAxios";
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
 
@@ -29,10 +30,9 @@ export default function SearchResult() {
   const fetchResults = async () => {
     setLoading(true);
     try {
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/search?keyword=${keyword}`
-      );
-      const data = await res.json();
+      const { data } = await clientAxios.get("/search", {
+        params: { keyword },
+      });
       setResults(data.content ?? []);
     } catch (err) {
       console.error(err);

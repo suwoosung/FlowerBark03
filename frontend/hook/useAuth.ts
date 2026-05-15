@@ -43,7 +43,7 @@ export const useAuth = () => {
       };
 
       dispatch(setAuth({
-        token: data.accessToken ?? null,
+        token: null,
         user: userData,
       }));
 

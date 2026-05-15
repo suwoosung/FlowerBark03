@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
+import clientAxios from "@/lib/clientAxios";
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
 
@@ -70,9 +71,9 @@ export default function MainPage() {
 
   // 뉴스 불러오기
   useEffect(() => {
-    fetch("/api/news?page=0&size=4&sort=Latest")
-      .then((res) => res.json())
-      .then((data) => setNewsList(data.content ?? []))
+    clientAxios
+      .get("/news", { params: { page: 0, size: 4, sort: "Latest" } })
+      .then(({ data }) => setNewsList(data.content ?? []))
       .catch((err) => console.error(err));
   }, []);
 

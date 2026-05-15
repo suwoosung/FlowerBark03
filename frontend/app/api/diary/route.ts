@@ -1,21 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import serverAxios, { cookieHeader, jsonResponse } from "@/lib/serverAxios";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const accessToken = req.headers.get("Authorization");
-
-    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/diaries`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": accessToken || "",
-      },
-      body: JSON.stringify(body),
+    const response = await serverAxios.post("/diaries", body, {
+      headers: { Cookie: cookieHeader(req) },
     });
 
-    const data = await response.json();
-    return NextResponse.json(data, { status: response.status });
+    return jsonResponse(response);
   } catch (error) {
     console.error("[diary route error]", error);
     return NextResponse.json({ message: "서버 오류" }, { status: 500 });
