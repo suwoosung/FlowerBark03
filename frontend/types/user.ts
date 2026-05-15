@@ -4,7 +4,7 @@ export interface UserProfile {
   email: string;
   avatarUrl?: string;
   bio?: string;
-  createdAt?: string;
+  createdAt: string;
 }
 
 export interface UpdateProfileRequest {

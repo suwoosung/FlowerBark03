@@ -1,5 +1,76 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
-<mapper namespace="counseling">
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.menu.counseling.mapper.CounselingMapper">
+
+    <insert id="insertChatSession"
+            parameterType="CounselingSession">
+
+        <selectKey keyProperty="sessionId"
+                   resultType="long"
+                   order="BEFORE">
+
+            SELECT SEQ_CHAT_SESSION.NEXTVAL
+            FROM DUAL
+
+        </selectKey>
+
+        INSERT INTO CHAT_SESSION (
+            SESSION_ID,
+            CREATE_DATE,
+            USER_NO
+        ) VALUES (
+            #{sessionId},
+            SYSTIMESTAMP,
+            #{userNo}
+        )
+
+    </insert>
+
+    <insert id="insertChatMsg"
+            parameterType="CounselingMessage">
+
+        <selectKey keyProperty="msgId"
+                   resultType="long"
+                   order="BEFORE">
+
+            SELECT SEQ_CHAT_MSG.NEXTVAL
+            FROM DUAL
+
+        </selectKey>
+
+        INSERT INTO CHAT_MSG (
+            MSG_ID,
+            SENDER,
+            CONTENT,
+            CREATE_DATE,
+            SESSION_ID
+        ) VALUES (
+            #{msgId},
+            #{sender},
+            #{content},
+            SYSTIMESTAMP,
+            #{sessionId}
+        )
+
+    </insert>
+
+    <select id="selectChatMsgList"
+            parameterType="long"
+            resultType="CounselingMessage">
+
+        SELECT
+            MSG_ID AS msgId,
+            SENDER AS sender,
+            CONTENT AS content,
+            CREATE_DATE AS createDate,
+            SESSION_ID AS sessionId
+        FROM CHAT_MSG
+        WHERE SESSION_ID = #{sessionId}
+        ORDER BY CREATE_DATE ASC, MSG_ID ASC
+
+    </select>
 
 </mapper>

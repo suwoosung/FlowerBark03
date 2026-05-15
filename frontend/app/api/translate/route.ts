@@ -5,7 +5,6 @@ import { TranslationRequest, TranslationResponse } from "@/types/translate";
 export async function POST(req: Request) {
   try {
     const { text, targetLang }: TranslationRequest = await req.json();
-
     const { data } = await axios.post(
       "https://api.openai.com/v1/chat/completions",
       {

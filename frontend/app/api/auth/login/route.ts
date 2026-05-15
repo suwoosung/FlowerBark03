@@ -1,18 +1,19 @@
-import { NextRequest } from "next/server";
-import { axiosErrorResponse, jsonWithSetCookie, serverAxios } from "@/lib/serverAxios";
+import { NextRequest, NextResponse } from "next/server";
+import serverAxios, { cookieHeader, jsonResponse } from "@/lib/serverAxios";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const response = await serverAxios.post("/auth/login", body);
+    const response = await serverAxios.post("/auth/login", body, {
+      headers: { Cookie: cookieHeader(req) },
+    });
 
-    return jsonWithSetCookie(
-      response.data,
-      response.status,
-      response.headers["set-cookie"]
-    );
+    return jsonResponse(response);
   } catch (error) {
     console.error("[login route error]", error);
-    return axiosErrorResponse(error, "로그인에 실패했습니다.");
+    return NextResponse.json(
+      { message: "서버 오류가 발생했습니다." },
+      { status: 500 }
+    );
   }
 }

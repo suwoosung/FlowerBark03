@@ -36,7 +36,9 @@ export default function ChatBot() {
     setLoading(true);
 
     try {
-      const { data } = await clientAxios.post("/counseling/chat", { message: text });
+      const { data } = await clientAxios.post("/counseling/chat", {
+        message: text,
+      });
 
       const aiMsg: Message = {
         id: Date.now() + 1,

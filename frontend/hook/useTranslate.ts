@@ -10,6 +10,7 @@ export const useTranslate = () => {
 
   const handleTranslate = async (text: string) => {
     if (!text) return;
+
     setIsLoading(true);
 
     try {
@@ -17,9 +18,10 @@ export const useTranslate = () => {
         text,
         targetLang: currentLang,
       });
+
       setResult(data.result);
     } catch (error) {
-      console.error("번역 요청 실패:", error);
+      console.error("Spring Boot 통신 오류:", error);
     } finally {
       setIsLoading(false);
     }

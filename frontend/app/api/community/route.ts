@@ -1,16 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { axiosErrorResponse, cookieHeader, serverAxios } from "@/lib/serverAxios";
+import serverAxios, { cookieHeader, jsonResponse } from "@/lib/serverAxios";
 
-export async function POST(req: NextRequest) {
+export async function GET(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { data, status } = await serverAxios.post("/community/posts", body, {
-      headers: cookieHeader(req),
+    const response = await serverAxios.get(`/community${req.nextUrl.search}`, {
+      headers: { Cookie: cookieHeader(req) },
     });
 
-    return NextResponse.json(data, { status });
+    return jsonResponse(response);
   } catch (error) {
     console.error("[community route error]", error);
-    return axiosErrorResponse(error, "게시글 처리 중 오류가 발생했습니다.");
+    return NextResponse.json({ content: [], totalPages: 0 }, { status: 500 });
   }
 }

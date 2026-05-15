@@ -1,42 +1,42 @@
-import axios, { AxiosError } from "axios";
-import { NextRequest, NextResponse } from "next/server";
+import axios, { AxiosResponse } from "axios";
+import { NextResponse } from "next/server";
 
-export const serverAxios = axios.create({
-  baseURL: `${process.env.NEXT_PUBLIC_API_URL}/api`,
+const normalizeApiBaseUrl = () => {
+  const rawUrl =
+    process.env.BACKEND_URL ??
+    process.env.NEXT_PUBLIC_API_URL ??
+    "http://localhost:8081";
+  const baseUrl = rawUrl.replace(/\/+$/, "");
+
+  return baseUrl.endsWith("/api") ? baseUrl : `${baseUrl}/api`;
+};
+
+const serverAxios = axios.create({
+  baseURL: normalizeApiBaseUrl(),
+  withCredentials: true,
+  validateStatus: () => true,
   headers: {
-    "Content-Type": "application/json",
+    Accept: "application/json",
   },
 });
 
-export const cookieHeader = (req: NextRequest) => {
-  const cookie = req.headers.get("cookie");
-  return cookie ? { Cookie: cookie } : {};
-};
+export const cookieHeader = (req: Request) => req.headers.get("cookie") ?? "";
 
-export const axiosErrorResponse = (
-  error: unknown,
-  fallbackMessage = "서버 오류가 발생했습니다."
-) => {
-  if (axios.isAxiosError(error)) {
-    const axiosError = error as AxiosError<{ message?: string }>;
-    return NextResponse.json(
-      axiosError.response?.data ?? { message: fallbackMessage },
-      { status: axiosError.response?.status ?? 500 }
-    );
+export const jsonResponse = <T>(response: AxiosResponse<T>) => {
+  const nextResponse = NextResponse.json(response.data, {
+    status: response.status,
+  });
+  const setCookie = response.headers["set-cookie"];
+
+  if (Array.isArray(setCookie)) {
+    setCookie.forEach((cookie) => {
+      nextResponse.headers.append("set-cookie", cookie);
+    });
+  } else if (setCookie) {
+    nextResponse.headers.append("set-cookie", setCookie);
   }
 
-  return NextResponse.json({ message: fallbackMessage }, { status: 500 });
+  return nextResponse;
 };
 
-export const jsonWithSetCookie = (
-  data: unknown,
-  status: number,
-  setCookie?: string | string[]
-) => {
-  const response = NextResponse.json(data, { status });
-  const cookies = Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [];
-
-  cookies.forEach((cookie) => response.headers.append("Set-Cookie", cookie));
-
-  return response;
-};
+export default serverAxios;

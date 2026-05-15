@@ -1,6 +1,6 @@
-import { useDispatch, useSelector } from 'react-redux';
-import { RootState } from '@/store/store';
-import { updateNickname } from '@/features/user/userInfoStore';
+import { useDispatch, useSelector } from "react-redux";
+import { RootState } from "@/store/store";
+import { updateProfile } from "@/store/features/user/userInfoStore";
 
 export const useUserInfoActions = () => {
   const dispatch = useDispatch();
@@ -8,10 +8,9 @@ export const useUserInfoActions = () => {
 
   const changeNickname = async (newNickname: string) => {
     try {
-      // API 호출 로직 (예: patch /api/user/nickname)
-      dispatch(updateNickname(newNickname));
+      dispatch(updateProfile({ nickname: newNickname }));
     } catch (error) {
-      console.error("Failed to update nickname");
+      console.error("Failed to update nickname", error);
     }
   };
 

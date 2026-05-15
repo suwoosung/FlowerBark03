@@ -37,7 +37,7 @@ export default function DiaryList() {
 
   const fetchDiaries = async () => {
     try {
-      const { data } = await clientAxios.get("/diary");
+      const { data } = await clientAxios.get("/diaries");
       setDiaries(data.content ?? data ?? []);
     } catch (err) {
       console.error(err);

@@ -44,7 +44,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
         
         // 기존 CookieUtil을 사용한 쿠키 생성
         ResponseCookie accessCookie = CookieUtil.createTokenCookie(CookieUtil.ACCESS_COOKIE, accessToken, 30);
-        ResponseCookie refreshCookie = CookieUtil.createTokenCookie(CookieUtil.REFERSH_COOKIE, refreshToken, 60 * 24 * 7); // 7일
+        ResponseCookie refreshCookie = CookieUtil.createTokenCookie(CookieUtil.REFERSH_COOKIE, refreshToken, 7); // 7일
         ResponseCookie roleCookie = CookieUtil.createTokenCookie(CookieUtil.ROLE_COOKIE, roles, 30);
         
         response.addHeader(HttpHeaders.SET_COOKIE, accessCookie.toString());

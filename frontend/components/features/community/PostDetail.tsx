@@ -66,7 +66,10 @@ export default function PostDetail() {
   const handleComment = async () => {
     if (!commentInput.trim()) return;
     try {
-      await clientAxios.post(`/community/${postId}/comments`, { content: commentInput });
+      await clientAxios.post(
+        `/community/${postId}/comments`,
+        { content: commentInput }
+      );
       setCommentInput("");
       fetchComments();
     } catch (err) {

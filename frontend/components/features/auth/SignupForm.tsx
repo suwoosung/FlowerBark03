@@ -64,8 +64,7 @@ export default function Signup() {
     if (
       !form.name ||
       !form.username ||
-      !form.password ||
-      !form.emailId
+      !form.password
     ) {
 
       setError("모든 항목을 입력해주세요.");

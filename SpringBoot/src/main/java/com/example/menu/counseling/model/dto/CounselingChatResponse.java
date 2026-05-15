@@ -6,4 +6,6 @@ import lombok.Data;
 public class CounselingChatResponse {
 	private String answer;
 
+	private Long sessionId;
+
 }

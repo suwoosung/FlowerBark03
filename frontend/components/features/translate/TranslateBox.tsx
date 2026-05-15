@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import LanguageSelector from "./LanguageSelector";
 import clientAxios from "@/lib/clientAxios";
+import LanguageSelector from "./LanguageSelector";
 
 export default function TranslateBox() {
   const [sourceLang, setSourceLang] = useState("KR");

@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { axiosErrorResponse, serverAxios } from "@/lib/serverAxios";
+import serverAxios, { jsonResponse } from "@/lib/serverAxios";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { data, status } = await serverAxios.post("/auth/find-id", body);
-    return NextResponse.json(data, { status });
+    const response = await serverAxios.post("/auth/find-id", body);
+
+    return jsonResponse(response);
   } catch (error) {
     console.error("[find-id route error]", error);
-    return axiosErrorResponse(error, "아이디 찾기에 실패했습니다.");
+    return NextResponse.json(
+      { message: "서버 오류가 발생했습니다." },
+      { status: 500 }
+    );
   }
 }

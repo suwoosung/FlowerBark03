@@ -82,7 +82,10 @@ export default function PostList() {
     e.stopPropagation();
     if (!isLoggedIn) return alert("로그인이 필요합니다.");
     try {
-      await clientAxios.post(`/community/${postId}/like`, {});
+      await clientAxios.post(
+        `/community/${postId}/like`,
+        {}
+      );
       setPosts((prev) =>
         prev.map((p) => p.postId === postId ? { ...p, likeCount: p.likeCount + 1 } : p)
       );

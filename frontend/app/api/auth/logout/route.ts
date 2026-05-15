@@ -1,26 +1,18 @@
-import { NextRequest } from "next/server";
-import {
-  axiosErrorResponse,
-  cookieHeader,
-  jsonWithSetCookie,
-  serverAxios,
-} from "@/lib/serverAxios";
+import { NextRequest, NextResponse } from "next/server";
+import serverAxios, { cookieHeader, jsonResponse } from "@/lib/serverAxios";
 
 export async function POST(req: NextRequest) {
   try {
-    const response = await serverAxios.post(
-      "/auth/logout",
-      {},
-      { headers: cookieHeader(req) }
-    );
+    const response = await serverAxios.post("/auth/logout", undefined, {
+      headers: { Cookie: cookieHeader(req) },
+    });
 
-    return jsonWithSetCookie(
-      { message: "로그아웃 성공" },
-      200,
-      response.headers["set-cookie"]
-    );
+    return jsonResponse(response);
   } catch (error) {
     console.error("[logout route error]", error);
-    return axiosErrorResponse(error, "로그아웃에 실패했습니다.");
+    return NextResponse.json(
+      { message: "서버 오류가 발생했습니다." },
+      { status: 500 }
+    );
   }
 }
