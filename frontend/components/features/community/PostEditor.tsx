@@ -1,10 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import Input from "@/components/common/Input";
-import Button from "@/components/common/Button";
-import clientAxios from "@/lib/clientAxios";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useSelector } from "react-redux";
+import Header from "@/components/common/Header";
+import Footer from "@/components/common/Footer";
+import { RootState } from "@/store/store";
+import {
+  BoardType,
+  createPost,
+  getPostDetail,
+  updatePost,
+} from "@/lib/api/communityApi";
 
 interface Props {
   mode: "create" | "edit";
@@ -13,94 +20,151 @@ interface Props {
 
 export default function PostEditor({ mode, postId }: Props) {
   const router = useRouter();
-  const [form, setForm] = useState({ title: "", content: "" });
+  const searchParams = useSearchParams();
+  const { token } = useSelector((state: RootState) => state.auth);
+
+  const type: BoardType = searchParams.get("type") === "2" ? "2" : "1";
+  const safePostId = postId ?? null;
+
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (mode === "edit" && postId) fetchPost();
-  }, [mode, postId]);
+  const fetchPost = useCallback(async () => {
+    if (!safePostId) return;
 
-  const fetchPost = async () => {
     try {
-      const { data } = await clientAxios.get(`/community/${postId}`);
-      setForm({ title: data.title, content: data.content });
+      const data = await getPostDetail(safePostId, type);
+      setTitle(data.title || "");
+      setContent(data.content || "");
+      setPreview(data.imageUrl || null);
     } catch (err) {
-      console.error("게시글 로딩 실패", err);
+      console.error("fetchPost error:", err);
+      setError("게시글을 불러올 수 없습니다.");
     }
-  };
+  }, [safePostId, type]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.title.trim() || !form.content.trim()) {
-      setError("제목과 내용을 모두 입력해주세요.");
+  useEffect(() => {
+    if (mode !== "edit") return;
+
+    if (!safePostId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setError("잘못된 접근입니다.");
       return;
     }
+
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchPost();
+  }, [mode, safePostId, fetchPost]);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = e.target.files?.[0] ?? null;
+    setFile(selected);
+    setPreview(selected ? URL.createObjectURL(selected) : null);
+  };
+
+  const handleSubmit = async () => {
+    if (!title.trim() || !content.trim()) {
+      setError("제목과 내용을 입력해 주세요.");
+      return;
+    }
+
+    if (mode === "edit" && !safePostId) {
+      setError("postId가 없습니다.");
+      return;
+    }
+
     setLoading(true);
     setError("");
+
     try {
+      const formData = new FormData();
+      formData.append("title", title);
+      formData.append("content", content);
+      formData.append("type", type === "2" ? "news" : "community");
+      if (file) formData.append("image", file);
+
       if (mode === "create") {
-        await clientAxios.post("/community", form);
-        router.push("/community");
-      } else {
-        await clientAxios.put(`/community/${postId}`, form);
-        router.push(`/community/${postId}`);
+        await createPost(formData, token ?? undefined, type);
+        router.push(`/community?type=${type}`);
+      } else if (safePostId) {
+        await updatePost(safePostId, formData, token ?? undefined, type);
+        router.push(`/community/${safePostId}?type=${type}`);
       }
-    } catch (err: any) {
-      setError(err.message || "처리 실패");
+    } catch (err) {
+      console.error("savePost error:", err);
+      setError(err instanceof Error ? err.message : "처리 실패");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="max-w-4xl mx-auto py-8 px-4">
-      <div className="bg-white rounded-xl shadow p-6">
-        <h1 className="text-xl font-bold text-gray-800 mb-6">
+    <div className="flex min-h-screen flex-col bg-[#fdfaf5]">
+      <Header />
+
+      <div className="bg-white border-b py-6 text-center">
+        <h1 className="text-2xl font-bold text-gray-800">
           {mode === "create" ? "게시글 작성" : "게시글 수정"}
         </h1>
+      </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <Input
-            label="제목"
-            name="title"
-            placeholder="제목을 입력하세요"
-            value={form.title}
-            onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-            required
+      <div className="max-w-3xl mx-auto w-full py-8 px-4 flex-1">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 flex flex-col gap-5">
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="제목"
+            className="w-full px-4 py-3 rounded-xl border"
           />
 
-          <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium text-gray-700">내용</label>
-            <textarea
-              placeholder="내용을 입력하세요"
-              value={form.content}
-              onChange={(e) => setForm((p) => ({ ...p, content: e.target.value }))}
-              rows={12}
-              required
-              className="border border-gray-300 rounded-lg px-4 py-2 text-sm
-                focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none"
+          <input type="file" accept="image/*" onChange={handleFileChange} />
+
+          {preview && (
+            <img
+              src={
+                preview.startsWith("blob:") || preview.startsWith("http")
+                  ? preview
+                  : `${process.env.NEXT_PUBLIC_API_URL}/test${preview}`
+              }
+              className="w-full h-48 object-cover rounded-xl"
+              alt="미리보기"
             />
-          </div>
+          )}
+
+          <textarea
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            rows={10}
+            className="w-full px-4 py-3 rounded-xl border"
+            placeholder="내용"
+          />
 
           {error && <p className="text-red-500 text-sm">{error}</p>}
 
-          <div className="flex gap-2 justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() =>
-                router.push(mode === "edit" ? `/community/${postId}` : "/community")
-              }
+          <div className="flex justify-end gap-3">
+            <button
+              onClick={() => router.back()}
+              className="px-5 py-2 border rounded-xl"
             >
               취소
-            </Button>
-            <Button type="submit" loading={loading}>
-              {mode === "create" ? "등록" : "수정완료"}
-            </Button>
+            </button>
+
+            <button
+              onClick={handleSubmit}
+              disabled={loading}
+              className="px-5 py-2 bg-blue-500 text-white rounded-xl"
+            >
+              {loading ? "처리 중..." : mode === "create" ? "등록" : "수정"}
+            </button>
           </div>
-        </form>
+        </div>
       </div>
+
+      <Footer />
     </div>
   );
 }

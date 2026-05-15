@@ -1,0 +1,117 @@
+package com.example.menu.community.controller;
+
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.example.menu.community.model.dto.CommunityDto;
+import com.example.menu.community.model.service.CommunityService;
+
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/api/news")
+public class NewsController {
+
+    private final CommunityService communityService;
+
+    /** 생성 */
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> create(
+            @RequestParam("title") String title,
+            @RequestParam("content") String content,
+            @RequestParam(value = "image", required = false) MultipartFile image
+    ) {
+        CommunityDto.Request dto = new CommunityDto.Request();
+        dto.setTitle(title);
+        dto.setContent(content);
+        dto.setType("news"); // ✅ 뉴스 타입 고정
+
+        communityService.create(dto, 1L, image);
+
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    /** 목록 */
+    @GetMapping
+    public ResponseEntity<Map<String, Object>> list(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "Latest") String sort,
+            @RequestParam(defaultValue = "") String keyword
+    ) {
+        return ResponseEntity.ok(
+                communityService.getList("news", page, size, sort, keyword)
+        );
+    }
+
+    /** 상세 */
+    @GetMapping("/{id}")
+    public ResponseEntity<CommunityDto.Response> detail(@PathVariable Long id) {
+        return ResponseEntity.ok(communityService.getOne(id));
+    }
+
+    /** 수정 */
+    @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> update(
+            @PathVariable Long id,
+            @RequestParam("title") String title,
+            @RequestParam("content") String content,
+            @RequestParam(value = "image", required = false) MultipartFile image
+    ) {
+        CommunityDto.Request dto = new CommunityDto.Request();
+        dto.setTitle(title);
+        dto.setContent(content);
+        dto.setType("news");
+
+        communityService.update(id, dto, image);
+
+        return ResponseEntity.ok().build();
+    }
+
+    /** 삭제 */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> delete(@PathVariable Long id) {
+        communityService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** 좋아요 */
+    @PostMapping("/{id}/like")
+    public ResponseEntity<?> like(@PathVariable Long id) {
+        communityService.like(id);
+        return ResponseEntity.ok().build();
+    }
+
+    /** 댓글 조회 */
+    @GetMapping("/{id}/comments")
+    public ResponseEntity<List<CommunityDto.CommentResponse>> getComments(
+            @PathVariable Long id
+    ) {
+        return ResponseEntity.ok(communityService.getComments(id));
+    }
+
+    /** 댓글 생성 */
+    @PostMapping("/{id}/comments")
+    public ResponseEntity<?> createComment(
+            @PathVariable Long id,
+            @RequestBody CommunityDto.CommentRequest dto
+    ) {
+        dto.setPostId(id);
+        communityService.createComment(dto, 1L);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    /** 댓글 삭제 */
+    @DeleteMapping("/comments/{commentId}")
+    public ResponseEntity<?> deleteComment(@PathVariable Long commentId) {
+        communityService.deleteComment(commentId);
+        return ResponseEntity.noContent().build();
+    }
+}
