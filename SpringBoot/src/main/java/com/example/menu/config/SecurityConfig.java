@@ -56,7 +56,7 @@ public class SecurityConfig {
 					)
 			.authorizeHttpRequests( auth ->
 					auth
-					.requestMatchers("/auth/login","/auth/signup","/auth/logout","/auth/refresh", "/counseling/**").permitAll()
+					.requestMatchers("/auth/login","/auth/signup","/auth/logout","/auth/refresh").permitAll()
 					.requestMatchers("/oauth2/**","/login**","/error").permitAll()
 					.requestMatchers("/**").authenticated()
 			);
