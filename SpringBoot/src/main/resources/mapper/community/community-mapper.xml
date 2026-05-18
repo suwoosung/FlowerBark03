@@ -115,7 +115,12 @@
             P.LIKE_COUNT,
             (SELECT COUNT(*)
              FROM COMMENTS C
-             WHERE C.POST_ID = P.POST_ID) AS COMMENT_COUNT
+             WHERE C.POST_ID = P.POST_ID) AS COMMENT_COUNT,
+            (SELECT I.IMG_PATH
+             FROM POST_IMG I
+             WHERE I.POST_ID = P.POST_ID
+               AND I.IMG_LEVEL = 1
+               AND ROWNUM = 1) AS IMAGE_URL
         FROM POST P
         JOIN USERS U ON P.USER_NO = U.USER_NO
         WHERE P.POST_ID = #{postId}

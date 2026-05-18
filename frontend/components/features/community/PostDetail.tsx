@@ -31,6 +31,11 @@ interface Comment {
   commentCont: string;
 }
 
+const getImageSrc = (imageUrl: string) =>
+  imageUrl.startsWith("http")
+    ? imageUrl
+    : `${process.env.NEXT_PUBLIC_API_URL}/api${imageUrl}`;
+
 export default function PostDetail() {
   const router = useRouter();
   const params = useParams();
@@ -119,11 +124,7 @@ export default function PostDetail() {
         <div className="bg-white rounded-2xl border shadow-sm overflow-hidden mb-6">
           {post?.imageUrl && (
             <img
-              src={
-                post.imageUrl.startsWith("http")
-                  ? post.imageUrl
-                  : `${process.env.NEXT_PUBLIC_API_URL}/test${post.imageUrl}`
-              }
+              src={getImageSrc(post.imageUrl)}
               alt="게시글 이미지"
               className="w-full h-56 object-cover"
               onError={(e) => {

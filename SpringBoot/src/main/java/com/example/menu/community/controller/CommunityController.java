@@ -3,8 +3,19 @@ package com.example.menu.community.controller;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.http.*;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.example.menu.community.model.dto.CommunityDto;
@@ -14,7 +25,7 @@ import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/community")
+@RequestMapping("/community")
 public class CommunityController {
 
     private final CommunityService communityService;
@@ -24,7 +35,8 @@ public class CommunityController {
     public ResponseEntity<?> create(
             @RequestParam("title") String title,
             @RequestParam("content") String content,
-            @RequestParam(value = "image", required = false) MultipartFile image
+            @RequestParam(value = "image", required = false) MultipartFile image,
+            Authentication authentication
     ) {
 
         CommunityDto.Request dto = new CommunityDto.Request();
@@ -32,7 +44,7 @@ public class CommunityController {
         dto.setContent(content);
         dto.setType("community");
 
-        Long userNo = 1L;
+        Long userNo = (Long) authentication.getPrincipal();
 
         communityService.create(dto, userNo, image);
 
@@ -104,10 +116,12 @@ public class CommunityController {
     @PostMapping("/{id}/comments")
     public ResponseEntity<?> createComment(
             @PathVariable Long id,
-            @RequestBody CommunityDto.CommentRequest dto
+            @RequestBody CommunityDto.CommentRequest dto,
+            Authentication authentication
     ) {
         dto.setPostId(id);
-        communityService.createComment(dto, 1L);
+        Long userNo = (Long) authentication.getPrincipal();
+        communityService.createComment(dto, userNo);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 

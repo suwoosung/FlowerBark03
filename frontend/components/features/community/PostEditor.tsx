@@ -18,6 +18,11 @@ interface Props {
   postId?: string;
 }
 
+const getImageSrc = (imageUrl: string) =>
+  imageUrl.startsWith("blob:") || imageUrl.startsWith("http")
+    ? imageUrl
+    : `${process.env.NEXT_PUBLIC_API_URL}/api${imageUrl}`;
+
 export default function PostEditor({ mode, postId }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -125,11 +130,7 @@ export default function PostEditor({ mode, postId }: Props) {
 
           {preview && (
             <img
-              src={
-                preview.startsWith("blob:") || preview.startsWith("http")
-                  ? preview
-                  : `${process.env.NEXT_PUBLIC_API_URL}/test${preview}`
-              }
+              src={getImageSrc(preview)}
               className="w-full h-48 object-cover rounded-xl"
               alt="미리보기"
             />

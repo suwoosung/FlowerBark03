@@ -6,6 +6,7 @@ import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -16,7 +17,7 @@ import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/news")
+@RequestMapping("/news")
 public class NewsController {
 
     private final CommunityService communityService;
@@ -26,14 +27,16 @@ public class NewsController {
     public ResponseEntity<?> create(
             @RequestParam("title") String title,
             @RequestParam("content") String content,
-            @RequestParam(value = "image", required = false) MultipartFile image
+            @RequestParam(value = "image", required = false) MultipartFile image,
+            Authentication authentication
     ) {
         CommunityDto.Request dto = new CommunityDto.Request();
         dto.setTitle(title);
         dto.setContent(content);
         dto.setType("news"); // ✅ 뉴스 타입 고정
 
-        communityService.create(dto, 1L, image);
+        Long userNo = (Long) authentication.getPrincipal();
+        communityService.create(dto, userNo, image);
 
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
@@ -101,10 +104,12 @@ public class NewsController {
     @PostMapping("/{id}/comments")
     public ResponseEntity<?> createComment(
             @PathVariable Long id,
-            @RequestBody CommunityDto.CommentRequest dto
+            @RequestBody CommunityDto.CommentRequest dto,
+            Authentication authentication
     ) {
         dto.setPostId(id);
-        communityService.createComment(dto, 1L);
+        Long userNo = (Long) authentication.getPrincipal();
+        communityService.createComment(dto, userNo);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
