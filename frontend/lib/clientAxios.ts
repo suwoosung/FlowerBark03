@@ -14,7 +14,7 @@ type RetriableRequestConfig = InternalAxiosRequestConfig & {
 };
 
 const clientAxios = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: "http://localhost:8081/api",
   withCredentials: true,
   headers: {
     Accept: "application/json",
