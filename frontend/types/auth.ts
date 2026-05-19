@@ -3,6 +3,7 @@ export interface UserProfile {
   email: string;
   name?: string;      
   nickname?: string;
+  roles?: string[];
 }
 
 export interface UserAuth {

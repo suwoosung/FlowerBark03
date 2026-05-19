@@ -58,6 +58,7 @@ public class SecurityConfig {
 					auth
 					.requestMatchers("/auth/login","/auth/signup","/auth/logout","/auth/refresh").permitAll()
 					.requestMatchers("/oauth2/**","/login**","/error").permitAll()
+					.requestMatchers("/admin/**").hasAuthority("ROLE_ADMIN")
 					.requestMatchers("/**").authenticated()
 			);
 		http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);		
@@ -98,7 +99,6 @@ public class SecurityConfig {
 	}
 	
 }
-
 
 
 

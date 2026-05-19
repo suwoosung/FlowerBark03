@@ -1,5 +1,5 @@
 import AdminUsers from "@/components/features/admin/AdminUsers";
 
-export default function UsersPage() {
+export default function AdminUsersPage() {
   return <AdminUsers />;
 }

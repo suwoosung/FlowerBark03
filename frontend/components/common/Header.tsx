@@ -10,6 +10,7 @@ export default function Header() {
   const { isLoggedIn, user, logout } = useAuth();
   const router = useRouter();
   const [keyword, setKeyword] = useState("");
+  const isAdmin = user?.roles?.includes("ROLE_ADMIN") ?? false;
 
   const translatePage = async (targetLang: "KR" | "JP") => {
     const elements = document.querySelectorAll("[data-translate]");
@@ -57,6 +58,11 @@ export default function Header() {
         <Link href="/guide" className="transition hover:text-black" data-translate>
           이용 안내
         </Link>
+        {isLoggedIn && isAdmin && (
+          <Link href="/admin/dashboard" className="transition hover:text-black" data-translate>
+            관리자
+          </Link>
+        )}
       </nav>
 
       {/* RIGHT AREA */}
