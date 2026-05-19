@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import clientAxios from "@/lib/clientAxios";
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
 
@@ -71,9 +70,9 @@ export default function MainPage() {
 
   // 뉴스 불러오기
   useEffect(() => {
-    clientAxios
-      .get("/news", { params: { page: 0, size: 4, sort: "Latest" } })
-      .then(({ data }) => setNewsList(data.content ?? []))
+    fetch("/api/news?page=0&size=4&sort=Latest")
+      .then((res) => res.json())
+      .then((data) => setNewsList(data.content ?? []))
       .catch((err) => console.error(err));
   }, []);
 
@@ -132,9 +131,8 @@ export default function MainPage() {
                 <button
                   key={i}
                   onClick={() => setCurrentBanner(i)}
-                  className={`h-2 rounded-full transition-all ${
-                    i === currentBanner ? "bg-gray-700 w-4" : "bg-gray-400 w-2"
-                  }`}
+                  className={`h-2 rounded-full transition-all ${i === currentBanner ? "bg-gray-700 w-4" : "bg-gray-400 w-2"
+                    }`}
                 />
               ))}
             </div>
@@ -240,9 +238,16 @@ export default function MainPage() {
               >
                 {newsList[0]?.imageUrl ? (
                   <img
-                    src={newsList[0].imageUrl}
+                    src={
+                      newsList[0].imageUrl.startsWith("http")
+                        ? newsList[0].imageUrl
+                        : `${process.env.NEXT_PUBLIC_BACKEND_URL || "http://192.168.10.33:8081"}/test${newsList[0].imageUrl}`
+                    }
                     alt=""
                     className="absolute inset-0 w-full h-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
                   />
                 ) : (
                   <div className="text-8xl opacity-20">📰</div>

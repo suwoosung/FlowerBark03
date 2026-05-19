@@ -1,29 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
-import serverAxios, { cookieHeader, jsonResponse } from "@/lib/serverAxios";
+import clientAxios from "@/lib/clientAxios";
 
 export async function GET(req: NextRequest) {
   try {
-    const response = await serverAxios.get(`/news${req.nextUrl.search}`, {
-      headers: { Cookie: cookieHeader(req) },
+    const { data, status } = await clientAxios.get("/news", {
+      params: Object.fromEntries(req.nextUrl.searchParams),
     });
 
-    return jsonResponse(response);
-  } catch (error) {
-    console.error("[news route error]", error);
+    return NextResponse.json(data, { status });
+  } catch (err) {
+    console.error("GET /api/news error:", err);
     return NextResponse.json({ content: [], totalPages: 0 }, { status: 500 });
   }
 }
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const response = await serverAxios.post("/news", body, {
-      headers: { Cookie: cookieHeader(req) },
-    });
+    const formData = await req.formData();
+    const { data, status } = await clientAxios.post("/news", formData);
 
-    return jsonResponse(response);
-  } catch (error) {
-    console.error("[news route error]", error);
+    return NextResponse.json(data, { status });
+  } catch (err) {
+    console.error("POST /api/news error:", err);
     return NextResponse.json({ message: "서버 오류" }, { status: 500 });
   }
 }
