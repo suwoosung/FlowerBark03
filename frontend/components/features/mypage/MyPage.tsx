@@ -8,6 +8,7 @@ import { updateUser } from "@/store/features/auth/authStore";
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
 import clientAxios from "@/lib/clientAxios";
+import { getSavedLanguage, t } from "@/lib/uiTranslations";
 
 export default function MyPage() {
   const router = useRouter();
@@ -17,12 +18,12 @@ export default function MyPage() {
   const [nickname, setNickname] = useState(user?.nickname ?? "");
   const [email] = useState(user?.email ?? "");
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
+  const [messageKey, setMessageKey] = useState<"profileSaved" | "profileSaveError" | "">("");
 
   // 프로필 수정
   const handleUpdate = async () => {
     if (!nickname.trim()) {
-      alert("닉네임을 입력해 주세요.");
+      alert(t("nicknameRequiredAlert", getSavedLanguage()));
       return;
     }
 
@@ -45,11 +46,11 @@ export default function MyPage() {
         })
       );
 
-      setMessage("프로필이 수정되었습니다.");
+      setMessageKey("profileSaved");
 
     } catch (err) {
       console.error(err);
-      setMessage("수정 중 오류가 발생했습니다.");
+      setMessageKey("profileSaveError");
 
     } finally {
       setLoading(false);
@@ -58,9 +59,9 @@ export default function MyPage() {
 
   // 회원 탈퇴
   const handleDeleteAccount = async () => {
-    const ok = confirm("정말 탈퇴하시겠습니까?");
-
-    if (!ok) return;
+    if (!confirm(t("deleteAccountConfirm", getSavedLanguage()))) {
+      return;
+    }
 
     try {
       await clientAxios.delete("/user");
@@ -82,10 +83,10 @@ export default function MyPage() {
       {/* 페이지 타이틀 */}
       <div className="bg-white border-b py-6 text-center">
         <h1 className="text-2xl font-bold text-gray-800">
-          마이페이지
+          <span data-i18n="myPageTitle">마이페이지</span>
         </h1>
 
-        <p className="text-sm text-gray-400 mt-1">
+        <p className="text-sm text-gray-400 mt-1" data-i18n="breadcrumbMyPage">
           홈 &gt; 마이페이지
         </p>
       </div>
@@ -106,7 +107,7 @@ export default function MyPage() {
 
             <div>
               <p className="font-bold text-gray-800 text-lg">
-                {user?.nickname || nickname || "사용자"}
+                {user?.nickname ?? t("defaultUser", getSavedLanguage())}
               </p>
 
               <p className="text-sm text-gray-400">
@@ -122,7 +123,7 @@ export default function MyPage() {
           <div className="flex flex-col gap-2">
 
             <label className="text-sm font-medium text-gray-600">
-              닉네임
+              <span data-i18n="nicknameLabel">닉네임</span>
             </label>
 
             <input
@@ -139,7 +140,7 @@ export default function MyPage() {
           <div className="flex flex-col gap-2">
 
             <label className="text-sm font-medium text-gray-600">
-              이메일
+              <span data-i18n="emailLabel">이메일:</span>
             </label>
 
             <input
@@ -151,16 +152,17 @@ export default function MyPage() {
 
           </div>
 
-          {/* 메시지 */}
-          {message && (
+          {/* 수정 완료 메시지 */}
+          {messageKey && (
             <p
               className={`text-sm text-center ${
-                message.includes("오류")
+                messageKey === "profileSaveError"
                   ? "text-red-400"
                   : "text-green-500"
               }`}
+              data-i18n={messageKey}
             >
-              {message}
+              {t(messageKey, getSavedLanguage())}
             </p>
           )}
 
@@ -170,7 +172,9 @@ export default function MyPage() {
             disabled={loading}
             className="w-full py-3 bg-blue-500 text-white rounded-xl text-sm font-bold hover:bg-blue-600 disabled:opacity-50 transition"
           >
-            {loading ? "저장 중..." : "프로필 저장"}
+            <span data-i18n={loading ? "saving" : "saveProfile"}>
+              {loading ? "저장 중..." : "프로필 저장"}
+            </span>
           </button>
 
           <hr className="border-gray-100" />
@@ -182,14 +186,14 @@ export default function MyPage() {
               onClick={() => router.push("/mypage/password")}
               className="text-sm text-gray-500 hover:text-gray-800 transition underline"
             >
-              비밀번호 변경
+              <span data-i18n="changePassword">비밀번호 변경</span>
             </button>
 
             <button
               onClick={handleDeleteAccount}
               className="text-sm text-red-400 hover:text-red-600 transition"
             >
-              회원 탈퇴
+              <span data-i18n="deleteAccount">회원 탈퇴</span>
             </button>
 
           </div>

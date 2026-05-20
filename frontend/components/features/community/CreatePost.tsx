@@ -2,13 +2,16 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useSelector } from "react-redux";
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
 import { BoardType, createPost } from "@/lib/api/communityApi";
+import { RootState } from "@/store/store";
 
 export default function CreatePost() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { isLoggedIn } = useSelector((state: RootState) => state.auth);
   const type: BoardType = searchParams.get("type") === "2" ? "2" : "1";
 
   const [title, setTitle] = useState("");
@@ -25,6 +28,12 @@ export default function CreatePost() {
 
   const handleSubmit = async () => {
     if (loading) return;
+    if (!isLoggedIn) {
+      alert("로그인이 필요합니다.");
+      router.push("/login");
+      return;
+    }
+
     if (!title.trim() || !content.trim()) {
       alert("제목과 내용을 입력해 주세요.");
       return;
@@ -45,7 +54,7 @@ export default function CreatePost() {
       router.push(`/community?type=${type}`);
     } catch (err) {
       console.error("create post error:", err);
-      alert("등록 중 오류가 발생했습니다.");
+      alert(err instanceof Error ? err.message : "등록 중 오류가 발생했습니다.");
     } finally {
       setLoading(false);
     }

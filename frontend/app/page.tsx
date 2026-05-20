@@ -15,48 +15,68 @@ interface NewsPost {
 const BANNERS = [
   {
     bg: "bg-[#E0F2FE]",
+    badgeKey: "bannerGuideBadge",
     badge: "이용안내",
     badgeColor: "text-blue-600",
+    titleKey: "bannerGuideTitle",
     title: "따뜻한 기술로",
+    highlightKey: "bannerGuideHighlight",
     highlight: "어르신과 함께",
     highlightColor: "text-blue-500",
+    descKey: "bannerGuideDesc",
     desc: "합니다",
+    buttonKey: "bannerGuideButton",
     buttonText: "이용 안내 보러가기 →",
     buttonLink: "/guide",
     emoji: "🐶",
   },
   {
     bg: "bg-[#DCFCE7]",
+    badgeKey: "bannerDiaryBadge",
     badge: "AI 일기 서비스",
     badgeColor: "text-green-600",
+    titleKey: "bannerDiaryTitle",
     title: "오늘 하루를 기록하면",
+    highlightKey: "bannerDiaryHighlight",
     highlight: "AI가 추억으로",
     highlightColor: "text-green-500",
+    descKey: "bannerDiaryDesc",
     desc: "요약해 드려요",
+    buttonKey: "bannerDiaryButton",
     buttonText: "일기 쓰러 가기 →",
     buttonLink: "/diary",
     emoji: "✍️",
   },
   {
     bg: "bg-[#FCE7F3]",
+    badgeKey: "bannerGameBadge",
     badge: "미니게임 오픈",
     badgeColor: "text-pink-600",
+    titleKey: "bannerGameTitle",
     title: "두뇌 건강을 위한",
+    highlightKey: "bannerGameHighlight",
     highlight: "미니게임",
     highlightColor: "text-pink-500",
+    descKey: "bannerGameDesc",
     desc: "을 즐겨보세요",
+    buttonKey: "bannerGameButton",
     buttonText: "게임 입장하기 →",
     buttonLink: "/game",
     emoji: "🎮",
   },
   {
     bg: "bg-[#EDE9FE]",
+    badgeKey: "bannerChatbotBadge",
     badge: "AI 챗봇 상담",
     badgeColor: "text-purple-600",
+    titleKey: "bannerChatbotTitle",
     title: "궁금한 점을 물어보세요",
+    highlightKey: "bannerChatbotHighlight",
     highlight: "AI가 실시간으로",
     highlightColor: "text-purple-500",
+    descKey: "bannerChatbotDesc",
     desc: "답변해 드립니다",
+    buttonKey: "bannerChatbotButton",
     buttonText: "대화 시작하기 →",
     buttonLink: "/counseling",
     emoji: "🤖",
@@ -114,18 +134,18 @@ export default function MainPage() {
           <div className="max-w-6xl w-full px-6 flex flex-col md:flex-row items-center justify-between">
             <div className="text-left">
               <span className={`bg-white px-4 py-1 rounded-full text-sm font-bold ${banner.badgeColor} mb-4 inline-block shadow-sm`}>
-                {banner.badge}
+                <span data-i18n={banner.badgeKey}>{banner.badge}</span>
               </span>
               <h2 className="text-5xl font-extrabold leading-tight mb-6 text-gray-900">
-                {banner.title} <br />
-                <span className={banner.highlightColor}>{banner.highlight}</span>{" "}
-                {banner.desc}
+                <span data-i18n={banner.titleKey}>{banner.title}</span> <br />
+                <span className={banner.highlightColor} data-i18n={banner.highlightKey}>{banner.highlight}</span>{" "}
+                <span data-i18n={banner.descKey}>{banner.desc}</span>
               </h2>
               <button
                 onClick={() => router.push(banner.buttonLink)}
                 className="bg-white text-gray-900 px-8 py-3 rounded-full font-bold shadow-md hover:shadow-lg transition-all"
               >
-                {banner.buttonText}
+                <span data-i18n={banner.buttonKey}>{banner.buttonText}</span>
               </button>
             </div>
 
@@ -164,7 +184,7 @@ export default function MainPage() {
 
         {/* 섹션 2: 핵심 서비스 */}
         <section className="py-24 max-w-6xl mx-auto px-6">
-          <h3 className="text-3xl font-bold mb-12 text-center">FlowerBark 주요 서비스</h3>
+          <h3 className="text-3xl font-bold mb-12 text-center" data-i18n="mainServices">FlowerBark 주요 서비스</h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <div
@@ -172,9 +192,9 @@ export default function MainPage() {
               className="bg-blue-500 p-8 rounded-3xl shadow-sm border border-blue-400 hover:shadow-xl transition-all cursor-pointer group"
             >
               <div className="w-14 h-14 bg-white/20 rounded-2xl mb-6 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">📋</div>
-              <h4 className="text-xl font-bold mb-3 text-white">커뮤니티</h4>
-              <p className="text-blue-100 text-sm mb-6">다양한 정보를 공유하고 소통하는 공간입니다.</p>
-              <span className="text-white font-bold text-sm">게시판 이동 →</span>
+              <h4 className="text-xl font-bold mb-3 text-white" data-i18n="serviceCommunityTitle">커뮤니티</h4>
+              <p className="text-blue-100 text-sm mb-6" data-i18n="serviceCommunityDesc">다양한 정보를 공유하고 소통하는 공간입니다.</p>
+              <span className="text-white font-bold text-sm" data-i18n="serviceCommunityButton">게시판 이동 →</span>
             </div>
 
             <div
@@ -182,9 +202,9 @@ export default function MainPage() {
               className="bg-green-500 p-8 rounded-3xl shadow-sm border border-green-400 hover:shadow-xl transition-all cursor-pointer group"
             >
               <div className="w-14 h-14 bg-white/20 rounded-2xl mb-6 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">✍️</div>
-              <h4 className="text-xl font-bold mb-3 text-white">AI 일기 작성</h4>
-              <p className="text-green-100 text-sm mb-6">오늘 하루를 기록하면 AI가 소중한 추억으로 요약해 드려요.</p>
-              <span className="text-white font-bold text-sm">일기 쓰기 →</span>
+              <h4 className="text-xl font-bold mb-3 text-white" data-i18n="serviceDiaryTitle">AI 일기 작성</h4>
+              <p className="text-green-100 text-sm mb-6" data-i18n="serviceDiaryDesc">오늘 하루를 기록하면 AI가 소중한 추억으로 요약해 드려요.</p>
+              <span className="text-white font-bold text-sm" data-i18n="serviceDiaryButton">일기 쓰기 →</span>
             </div>
 
             <div
@@ -192,9 +212,9 @@ export default function MainPage() {
               className="bg-pink-500 p-8 rounded-3xl shadow-sm border border-pink-400 hover:shadow-xl transition-all cursor-pointer group"
             >
               <div className="w-14 h-14 bg-white/20 rounded-2xl mb-6 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">🎮</div>
-              <h4 className="text-xl font-bold mb-3 text-white">미니게임</h4>
-              <p className="text-pink-100 text-sm mb-6">Temporalis Online 대기실에서 게임을 즐겨보세요.</p>
-              <span className="text-white font-bold text-sm">입장하기 →</span>
+              <h4 className="text-xl font-bold mb-3 text-white" data-i18n="serviceGameTitle">미니게임</h4>
+              <p className="text-pink-100 text-sm mb-6" data-i18n="serviceGameDesc">Temporalis Online 대기실에서 게임을 즐겨보세요.</p>
+              <span className="text-white font-bold text-sm" data-i18n="serviceGameButton">입장하기 →</span>
             </div>
 
             <div
@@ -202,9 +222,9 @@ export default function MainPage() {
               className="bg-purple-500 p-8 rounded-3xl shadow-sm border border-purple-400 hover:shadow-xl transition-all cursor-pointer group"
             >
               <div className="w-14 h-14 bg-white/20 rounded-2xl mb-6 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">🤖</div>
-              <h4 className="text-xl font-bold mb-3 text-white">AI 챗봇</h4>
-              <p className="text-purple-100 text-sm mb-6">궁금한 점을 묻고 AI와 실시간으로 대화를 나눠보세요.</p>
-              <span className="text-white font-bold text-sm">대화 시작 →</span>
+              <h4 className="text-xl font-bold mb-3 text-white" data-i18n="serviceChatbotTitle">AI 챗봇</h4>
+              <p className="text-purple-100 text-sm mb-6" data-i18n="serviceChatbotDesc">궁금한 점을 묻고 AI와 실시간으로 대화를 나눠보세요.</p>
+              <span className="text-white font-bold text-sm" data-i18n="serviceChatbotButton">대화 시작 →</span>
             </div>
           </div>
         </section>
@@ -214,14 +234,14 @@ export default function MainPage() {
           <div className="max-w-6xl mx-auto px-6">
             <div className="flex justify-between items-end mb-10">
               <div>
-                <h3 className="text-3xl font-bold mb-2 text-gray-900">뉴스 및 소식</h3>
-                <p className="text-gray-500">센터의 새로운 소식과 유용한 정보를 전달해 드립니다.</p>
+                <h3 className="text-3xl font-bold mb-2 text-gray-900" data-i18n="newsAndUpdates">뉴스 및 소식</h3>
+                <p className="text-gray-500" data-i18n="newsDescription">센터의 새로운 소식과 유용한 정보를 전달해 드립니다.</p>
               </div>
               <button
                 onClick={() => router.push("/community?tab=news")}
                 className="text-sm font-bold text-gray-400 hover:text-gray-900"
               >
-                전체보기 +
+                <span data-i18n="viewAll">전체보기 +</span>
               </button>
             </div>
 
@@ -231,7 +251,7 @@ export default function MainPage() {
               {/* 공지사항 리스트 */}
               <div className="space-y-4 flex flex-col justify-start">
                 {newsList.length === 0 ? (
-                  <p className="text-sm text-gray-400 py-4">등록된 뉴스가 없습니다.</p>
+                  <p className="text-sm text-gray-400 py-4" data-i18n="noNews">등록된 뉴스가 없습니다.</p>
                 ) : (
                   newsList.map((news) => (
                     <div
@@ -239,7 +259,7 @@ export default function MainPage() {
                       onClick={() => router.push(`/community/${news.postId}?tab=news`)}
                       className="flex justify-between items-center p-5 rounded-2xl hover:bg-gray-50 transition-colors border-b border-gray-100 cursor-pointer"
                     >
-                      <span className="font-medium text-gray-800 line-clamp-1">{news.title}</span>
+                      <span className="font-medium text-gray-800 line-clamp-1" data-realtime-translate>{news.title}</span>
                       <span className="text-sm text-gray-400 shrink-0 ml-4">
                         {news.createdAt?.slice(0, 10)}
                       </span>

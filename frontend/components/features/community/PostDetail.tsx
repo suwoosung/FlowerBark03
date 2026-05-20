@@ -149,7 +149,7 @@ export default function PostDetail() {
       <Header />
 
       <div className="bg-white border-b py-6 text-center">
-        <h1 className="text-2xl font-bold">게시글</h1>
+        <h1 className="text-2xl font-bold" data-i18n="post">게시글</h1>
       </div>
 
       <div className="max-w-3xl mx-auto w-full py-8 px-4 flex-1">
@@ -171,14 +171,14 @@ export default function PostDetail() {
           )}
 
           <div className="p-6">
-            <h2 className="text-2xl font-bold mb-3">{post?.title}</h2>
+            <h2 className="text-2xl font-bold mb-3" data-realtime-translate>{post?.title}</h2>
             <div className="flex justify-between text-xs text-gray-400 mb-4">
               <span>{post?.username}</span>
               <span>{post?.createdAt?.slice(0, 10)}</span>
-              <span>조회 {post?.viewCount ?? 0}</span>
-              <span>좋아요 {post?.likeCount ?? 0}</span>
+              <span><span data-i18n="views">조회</span> {post?.viewCount ?? 0}</span>
+              <span><span data-i18n="like">좋아요</span> {post?.likeCount ?? 0}</span>
             </div>
-            <p className="whitespace-pre-wrap">{post?.content}</p>
+            <p className="whitespace-pre-wrap" data-realtime-translate>{post?.content}</p>
           </div>
         </div>
 
@@ -187,31 +187,31 @@ export default function PostDetail() {
             onClick={() => router.push(`/community?type=${type}`)}
             className="px-5 py-2 border rounded-xl"
           >
-            목록
+            <span data-i18n="list">목록</span>
           </button>
           <div className="flex gap-2">
             <button
               onClick={() => router.push(`/community/${postId}/edit?type=${type}`)}
               className="px-5 py-2 border rounded-xl"
             >
-              수정
+              <span data-i18n="edit">수정</span>
             </button>
             <button
               onClick={handleDelete}
               className="px-5 py-2 bg-red-500 text-white rounded-xl"
             >
-              삭제
+              <span data-i18n="delete">삭제</span>
             </button>
           </div>
         </div>
 
         <div className="bg-white p-6 rounded-2xl border">
-          <h3 className="font-bold mb-4">댓글 ({comments.length})</h3>
+          <h3 className="font-bold mb-4"><span data-i18n="comments">댓글</span> ({comments.length})</h3>
           <div className="flex flex-col gap-3 mb-6">
             {comments.map((comment) => (
               <div key={comment.commentId} className="bg-gray-50 p-3 rounded-xl">
                 <div className="text-sm font-medium">{comment.userId}</div>
-                <div className="mt-1">{comment.commentCont}</div>
+                <div className="mt-1" data-realtime-translate>{comment.commentCont}</div>
               </div>
             ))}
           </div>
@@ -221,12 +221,13 @@ export default function PostDetail() {
               onChange={(e) => setCommentInput(e.target.value)}
               className="flex-1 border px-3 py-2 rounded-xl"
               placeholder="댓글 입력"
+              data-i18n-placeholder="commentInput"
             />
             <button
               onClick={handleComment}
               className="px-4 bg-blue-500 text-white rounded-xl"
             >
-              작성
+              <span data-i18n="submit">작성</span>
             </button>
           </div>
         </div>

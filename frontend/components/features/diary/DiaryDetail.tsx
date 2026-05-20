@@ -56,7 +56,7 @@ export default function DiaryDetail({ diaryId }: DiaryDetailProps) {
   };
 
   if (loading) {
-    return <div className="py-20 text-center text-sm text-gray-500">불러오는 중...</div>;
+    return <div className="py-20 text-center text-sm text-gray-500" data-i18n="loading">불러오는 중...</div>;
   }
 
   if (error || !diary) {
@@ -69,7 +69,7 @@ export default function DiaryDetail({ diaryId }: DiaryDetailProps) {
             onClick={() => router.push("/diary")}
             className="mt-5 rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
           >
-            목록으로
+            <span data-i18n="listBack">목록으로</span>
           </button>
         </div>
       </div>
@@ -85,7 +85,7 @@ export default function DiaryDetail({ diaryId }: DiaryDetailProps) {
           className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
         >
           <ArrowLeft size={16} />
-          목록
+          <span data-i18n="list">목록</span>
         </button>
 
         <div className="flex items-center gap-2">
@@ -95,7 +95,7 @@ export default function DiaryDetail({ diaryId }: DiaryDetailProps) {
             className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
           >
             <Pencil size={16} />
-            수정
+            <span data-i18n="edit">수정</span>
           </button>
           <button
             type="button"
@@ -104,20 +104,22 @@ export default function DiaryDetail({ diaryId }: DiaryDetailProps) {
             className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
           >
             <Trash2 size={16} />
-            {deleting ? "삭제 중" : "삭제"}
+            <span data-i18n={deleting ? "deleteInProgress" : "delete"}>
+              {deleting ? "삭제 중" : "삭제"}
+            </span>
           </button>
         </div>
       </div>
 
       <div className="rounded-lg border border-gray-100 bg-white p-6 shadow-sm">
         <p className="text-sm text-gray-400">{diary.createdAt}</p>
-        <h1 className="mt-3 text-2xl font-bold leading-tight text-gray-900">{diary.title}</h1>
-        <div className="mt-6 whitespace-pre-wrap break-words text-base leading-8 text-gray-700">
+        <h1 className="mt-3 text-2xl font-bold leading-tight text-gray-900" data-realtime-translate>{diary.title}</h1>
+        <div className="mt-6 whitespace-pre-wrap break-words text-base leading-8 text-gray-700" data-realtime-translate>
           {diary.content}
         </div>
         {diary.updatedAt && diary.updatedAt !== diary.createdAt && (
           <p className="mt-8 border-t border-gray-100 pt-4 text-xs text-gray-400">
-            마지막 수정: {diary.updatedAt}
+            <span data-i18n="updatedAt">마지막 수정:</span> {diary.updatedAt}
           </p>
         )}
       </div>
