@@ -1,8 +1,14 @@
 import axios from "axios";
 import { NextResponse } from "next/server";
 
-const SPRING_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081/api";
+const normalizeSpringUrl = () => {
+  const rawUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081";
+  const baseUrl = rawUrl.replace(/\/+$/, "");
+
+  return baseUrl.endsWith("/api") ? baseUrl : `${baseUrl}/api`;
+};
+
+const SPRING_URL = normalizeSpringUrl();
 
 export async function POST(req: Request) {
   try {
@@ -38,7 +44,7 @@ export async function POST(req: Request) {
             cacheMap.set(text, cacheRes.data.translated);
             return;
           }
-        } catch (err) {
+        } catch {
           console.log("캐시 조회 실패 → OpenAI 진행");
         }
 
@@ -81,11 +87,17 @@ export async function POST(req: Request) {
               translated,
               targetLang,
             });
-          } catch (err) {
+          } catch {
             console.log("캐시 저장 실패 (무시)");
           }
-        } catch (err: any) {
-          console.error("OpenAI 오류:", err.response?.data ?? err.message);
+        } catch (err) {
+          const errorDetail = axios.isAxiosError(err)
+            ? err.response?.data ?? err.message
+            : err instanceof Error
+              ? err.message
+              : err;
+
+          console.error("OpenAI 오류:", errorDetail);
           cacheMap.set(text, text); // ✅ 실패 시 원본 텍스트 유지
         }
       })

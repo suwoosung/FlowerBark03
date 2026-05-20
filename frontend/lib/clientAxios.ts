@@ -1,4 +1,4 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
+import axios, { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 
 const normalizeApiBaseUrl = () => {
   const rawUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081";
@@ -16,17 +16,13 @@ type RetriableRequestConfig = InternalAxiosRequestConfig & {
 /**
  * 🔥 추가: 로그인 없이 허용할 API
  */
-const publicApis = [
-  "/news",
-  "/community",
-  "/translate/cache",
-  "/translate",
-];
+const publicApis = ["/translate/cache", "/translate"];
+const publicGetApis = ["/news", "/community"];
 
 /**
  * 🔥 수정: 기존 구조를 유지하되, 전체 URL(http://...)이나 /api 접두사가 붙어 들어와도 정확히 판별하도록 보완
  */
-const isPublicApi = (url?: string) => {
+const isPublicApi = (url?: string, method = "get") => {
   if (!url) return false;
   
   let targetPath = url;
@@ -46,7 +42,12 @@ const isPublicApi = (url?: string) => {
   }
 
   // 3. 기존의 동일한 방식으로 순수하게 깎아낸 주소 패턴 매칭 비교
-  return publicApis.some((api) => targetPath.startsWith(api));
+  const isPublicAlways = publicApis.some((api) => targetPath.startsWith(api));
+  const isPublicGet =
+    method.toLowerCase() === "get" &&
+    publicGetApis.some((api) => targetPath.startsWith(api));
+
+  return isPublicAlways || isPublicGet;
 };
 
 /**
@@ -66,6 +67,7 @@ clientAxios.interceptors.response.use(
     const originalRequest = error.config as RetriableRequestConfig | undefined;
     const status = error.response?.status;
     const requestUrl = originalRequest?.url ?? "";
+    const requestMethod = originalRequest?.method ?? "get";
 
     const canRefresh =
       typeof window !== "undefined" &&
@@ -74,7 +76,7 @@ clientAxios.interceptors.response.use(
       !originalRequest._retry &&
       !requestUrl.includes("/auth/login") &&
       !requestUrl.includes("/auth/refresh") &&
-      !isPublicApi(requestUrl); // 🔥 원본 로직 유지
+      !isPublicApi(requestUrl, requestMethod); // 🔥 원본 로직 유지
 
     if (canRefresh) {
       originalRequest._retry = true;
@@ -97,14 +99,14 @@ clientAxios.interceptors.response.use(
       /**
        * 🔥 추가 핵심: public API는 401/403도 성공처럼 처리 (기존 구조 완전 유지)
        */
-      if (isPublicApi(requestUrl) && (status === 401 || status === 403)) {
+      if (isPublicApi(requestUrl, requestMethod) && (status === 401 || status === 403)) {
         return Promise.resolve({
           data: null,
           status: 200,
           statusText: "OK",
           headers: {},
           config: originalRequest!,
-        } as any);
+        } as AxiosResponse<null>);
       }
 
       const message =
