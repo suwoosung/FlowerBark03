@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
 import clientAxios from "@/lib/clientAxios";
+import { getSavedLanguage, t } from "@/lib/uiTranslations";
+
+type PasswordMessageKey = "passwordChanged" | "passwordChangeError";
 
 export default function PasswordForm() {
   const router = useRouter();
@@ -14,26 +17,28 @@ export default function PasswordForm() {
   const [newPasswordCheck, setNewPasswordCheck] = useState("");
 
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
+  const [messageKey, setMessageKey] = useState<PasswordMessageKey | "">("");
 
   const handleChangePassword = async () => {
+    const currentLang = getSavedLanguage();
+
     if (!currentPassword || !newPassword || !newPasswordCheck) {
-      alert("모든 항목을 입력해 주세요.");
+      alert(t("passwordAllRequired", currentLang));
       return;
     }
 
     if (newPassword !== newPasswordCheck) {
-      alert("새 비밀번호가 일치하지 않습니다.");
+      alert(t("passwordMismatch", currentLang));
       return;
     }
 
     if (newPassword.length < 4) {
-      alert("비밀번호는 최소 4자 이상이어야 합니다.");
+      alert(t("passwordTooShort", currentLang));
       return;
     }
 
     setLoading(true);
-    setMessage("");
+    setMessageKey("");
 
     try {
       await clientAxios.put("/user/password", {
@@ -41,18 +46,14 @@ export default function PasswordForm() {
         newPassword,
       });
 
-      setMessage("비밀번호가 변경되었습니다.");
+      setMessageKey("passwordChanged");
 
       setCurrentPassword("");
       setNewPassword("");
       setNewPasswordCheck("");
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-
-      setMessage(
-        err?.response?.data?.message ||
-          "비밀번호 변경 중 오류가 발생했습니다."
-      );
+      setMessageKey("passwordChangeError");
     } finally {
       setLoading(false);
     }
@@ -65,8 +66,8 @@ export default function PasswordForm() {
 
       {/* 타이틀 영역 */}
       <div className="bg-white border-b py-6 text-center">
-        <h1 className="text-2xl font-bold text-gray-800">비밀번호 변경</h1>
-        <p className="text-sm text-gray-400 mt-1">
+        <h1 className="text-2xl font-bold text-gray-800" data-i18n="changePassword">비밀번호 변경</h1>
+        <p className="text-sm text-gray-400 mt-1" data-i18n="breadcrumbPassword">
           마이페이지 &gt; 비밀번호 변경
         </p>
       </div>
@@ -77,7 +78,7 @@ export default function PasswordForm() {
           
           {/* 현재 비밀번호 */}
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-gray-600">
+            <label className="text-sm font-medium text-gray-600" data-i18n="currentPassword">
               현재 비밀번호
             </label>
             <input
@@ -90,7 +91,7 @@ export default function PasswordForm() {
 
           {/* 새 비밀번호 */}
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-gray-600">
+            <label className="text-sm font-medium text-gray-600" data-i18n="newPassword">
               새 비밀번호
             </label>
             <input
@@ -103,7 +104,7 @@ export default function PasswordForm() {
 
           {/* 새 비밀번호 확인 */}
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-gray-600">
+            <label className="text-sm font-medium text-gray-600" data-i18n="newPasswordCheck">
               새 비밀번호 확인
             </label>
             <input
@@ -115,15 +116,16 @@ export default function PasswordForm() {
           </div>
 
           {/* 메시지 */}
-          {message && (
+          {messageKey && (
             <p
               className={`text-sm text-center ${
-                message.includes("오류") || message.includes("일치")
+                messageKey === "passwordChangeError"
                   ? "text-red-400"
                   : "text-green-500"
               }`}
+              data-i18n={messageKey}
             >
-              {message}
+              {t(messageKey, getSavedLanguage())}
             </p>
           )}
 
@@ -133,7 +135,9 @@ export default function PasswordForm() {
             disabled={loading}
             className="w-full py-3 bg-blue-500 text-white rounded-xl font-bold hover:bg-blue-600 disabled:opacity-50 transition"
           >
-            {loading ? "변경 중..." : "비밀번호 변경"}
+            <span data-i18n={loading ? "changing" : "changePassword"}>
+              {loading ? "변경 중..." : "비밀번호 변경"}
+            </span>
           </button>
 
           {/* 뒤로가기 */}
@@ -141,7 +145,7 @@ export default function PasswordForm() {
             onClick={() => router.back()}
             className="w-full py-3 border border-gray-200 rounded-xl text-gray-600 hover:bg-gray-50 transition"
           >
-            돌아가기
+            <span data-i18n="back">돌아가기</span>
           </button>
         </div>
       </div>
