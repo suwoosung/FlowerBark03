@@ -237,7 +237,6 @@ export default function PostList() {
                     className="w-full h-auto block"
                     alt="post"
                     onError={(e) => {
-                      console.error("목록 페이지 이미지 로드 실패 주소:", e.currentTarget.src);
                       e.currentTarget.style.display = "none";
                     }}
                   />

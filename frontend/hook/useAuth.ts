@@ -38,6 +38,7 @@ export const useAuth = () => {
         uid: String(data.user?.id),
         nickname: data.user?.name,
         email: data.user?.email,
+        roles: data.user?.roles ?? [],
         avatarUrl: data.user?.profile ?? "",
         createdAt: "",
       };
