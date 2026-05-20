@@ -20,6 +20,7 @@ export default function MyPage() {
   const [loading, setLoading] = useState(false);
   const [messageKey, setMessageKey] = useState<"profileSaved" | "profileSaveError" | "">("");
 
+  // 프로필 수정
   const handleUpdate = async () => {
     if (!nickname.trim()) {
       alert(t("nicknameRequiredAlert", getSavedLanguage()));
@@ -27,15 +28,23 @@ export default function MyPage() {
     }
 
     setLoading(true);
+    setMessage("");
 
     try {
       const response = await clientAxios.put("/user/profile", {
         nickname,
       });
 
-      const data = response.data;
+      const updatedUser = response.data;
 
-      dispatch(updateUser(data.user));
+      // 기존 user 유지 + 변경 데이터 병합
+      dispatch(
+        updateUser({
+          ...user,
+          ...updatedUser,
+          nickname,
+        })
+      );
 
       setMessageKey("profileSaved");
 
@@ -48,6 +57,7 @@ export default function MyPage() {
     }
   };
 
+  // 회원 탈퇴
   const handleDeleteAccount = async () => {
     if (!confirm(t("deleteAccountConfirm", getSavedLanguage()))) {
       return;
@@ -58,8 +68,11 @@ export default function MyPage() {
 
       logout();
 
+      router.push("/");
+
     } catch (err) {
       console.error(err);
+      alert("회원 탈퇴 중 오류가 발생했습니다.");
     }
   };
 
@@ -83,11 +96,13 @@ export default function MyPage() {
         {/* 프로필 카드 */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 flex flex-col gap-6">
 
-          {/* 아바타 + 이메일 */}
+          {/* 프로필 영역 */}
           <div className="flex items-center gap-4">
 
             <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center text-blue-500 text-2xl font-bold">
-              {user?.nickname?.[0] ?? user?.email?.[0] ?? "U"}
+              {(user?.nickname || nickname)?.[0] ??
+                user?.email?.[0] ??
+                "U"}
             </div>
 
             <div>
@@ -115,12 +130,13 @@ export default function MyPage() {
               type="text"
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
+              placeholder="닉네임 입력"
               className="px-4 py-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition"
             />
 
           </div>
 
-          {/* 이메일 (읽기 전용) */}
+          {/* 이메일 */}
           <div className="flex flex-col gap-2">
 
             <label className="text-sm font-medium text-gray-600">
@@ -163,7 +179,7 @@ export default function MyPage() {
 
           <hr className="border-gray-100" />
 
-          {/* 하단 버튼 */}
+          {/* 하단 메뉴 */}
           <div className="flex justify-between items-center">
 
             <button

@@ -61,12 +61,13 @@ public class SecurityConfig {
 
                 // 2) 번역 및 정적 파일 허용
                 .requestMatchers("/translate/**").permitAll()
-                .requestMatchers("/uploads/**", "/api/uploads/**").permitAll()
+                .requestMatchers("/uploads/**", "/api/uploads/**", "/test/**").permitAll()
 
                 // 3) 뉴스·커뮤니티 GET(조회)만 비회원 허용
                 //    POST·PUT·DELETE는 아래 authenticated()로 내려감
-                .requestMatchers(HttpMethod.GET, "/news/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/community/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/news/**", "/api/news/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/community/**", "/api/community/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/search/**", "/api/search/**").permitAll()
 
                 // 4) 관리자 전용
                 .requestMatchers("/admin/**").hasAuthority("ROLE_ADMIN")
