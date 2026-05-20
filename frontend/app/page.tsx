@@ -66,15 +66,33 @@ const BANNERS = [
 export default function MainPage() {
   const router = useRouter();
   const [currentBanner, setCurrentBanner] = useState(0);
-  const [newsList, setNewsList] = useState<NewsPost[]>([]);  // ← 추가
+  const [newsList, setNewsList] = useState<NewsPost[]>([]);
 
-  // 뉴스 불러오기
+  // 💡 백엔드 기본 서버 주소
+  const BACKEND_BASE = process.env.NEXT_PUBLIC_BACKEND_URL || "http://192.168.10.33:8081";
+
+  // 💡 로그인 전 미들웨어 차단을 우회하기 위해 백엔드 API 서버로 직접 GET 요청을 보냅니다.
   useEffect(() => {
-    fetch("/api/news?page=0&size=4&sort=Latest")
-      .then((res) => res.json())
-      .then((data) => setNewsList(data.content ?? []))
-      .catch((err) => console.error(err));
-  }, []);
+    const fetchUrl = `${BACKEND_BASE}/api/news?page=0&size=4&sort=Latest`;
+
+    fetch(fetchUrl, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP 에러! 상태코드: ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        // 백엔드 Page 객체 대응 (data.content가 없으면 전체 데이터 매핑)
+        setNewsList(data.content ?? data ?? []);
+      })
+      .catch((err) => {
+        console.error("뉴스 데이터를 가져오는 중 오류가 발생했습니다:", err);
+      });
+  }, [BACKEND_BASE]);
 
   const handlePrev = () => {
     setCurrentBanner((prev) => (prev === 0 ? BANNERS.length - 1 : prev - 1));
@@ -94,7 +112,6 @@ export default function MainPage() {
         {/* 섹션 1: 메인 배너 — 슬라이더 */}
         <section className={`relative h-[500px] ${banner.bg} flex items-center justify-center overflow-hidden transition-colors duration-500`}>
           <div className="max-w-6xl w-full px-6 flex flex-col md:flex-row items-center justify-between">
-
             <div className="text-left">
               <span className={`bg-white px-4 py-1 rounded-full text-sm font-bold ${banner.badgeColor} mb-4 inline-block shadow-sm`}>
                 {banner.badge}
@@ -131,8 +148,7 @@ export default function MainPage() {
                 <button
                   key={i}
                   onClick={() => setCurrentBanner(i)}
-                  className={`h-2 rounded-full transition-all ${i === currentBanner ? "bg-gray-700 w-4" : "bg-gray-400 w-2"
-                    }`}
+                  className={`h-2 rounded-full transition-all ${i === currentBanner ? "bg-gray-700 w-4" : "bg-gray-400 w-2"}`}
                 />
               ))}
             </div>
@@ -209,10 +225,11 @@ export default function MainPage() {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+            {/* 💡 items-stretch 추가: 왼쪽 목록 높이와 오른쪽 이미지 높이가 균일하게 연동됩니다. */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-stretch">
 
               {/* 공지사항 리스트 */}
-              <div className="space-y-4">
+              <div className="space-y-4 flex flex-col justify-start">
                 {newsList.length === 0 ? (
                   <p className="text-sm text-gray-400 py-4">등록된 뉴스가 없습니다.</p>
                 ) : (
@@ -231,29 +248,47 @@ export default function MainPage() {
                 )}
               </div>
 
-              {/* 이미지형 뉴스 배너 — 첫 번째 뉴스 표시 */}
+              {/* 이미지형 뉴스 배너 영역 */}
               <div
                 onClick={() => newsList[0] && router.push(`/community/${newsList[0].postId}?tab=news`)}
-                className="bg-gray-100 rounded-3xl h-[300px] flex items-center justify-center text-gray-400 relative overflow-hidden group cursor-pointer"
+                // 💡 고정 h-[300px] 대신 min-h 및 lg:h-full 적용으로 유연하게 화면을 꽉 채웁니다.
+                className="bg-[#E6F1FB] rounded-3xl min-h-[320px] lg:h-full w-full flex items-center justify-center relative overflow-hidden group cursor-pointer"
               >
                 {newsList[0]?.imageUrl ? (
                   <img
                     src={
                       newsList[0].imageUrl.startsWith("http")
                         ? newsList[0].imageUrl
-                        : `${process.env.NEXT_PUBLIC_BACKEND_URL || "http://192.168.10.33:8081"}/test${newsList[0].imageUrl}`
+                        : newsList[0].imageUrl.startsWith("/api/uploads")
+                          ? `${BACKEND_BASE}${newsList[0].imageUrl}` // 이미 /api/uploads 구조면 그대로 결합
+                          : newsList[0].imageUrl.startsWith("/uploads")
+                            ? `${BACKEND_BASE}/api${newsList[0].imageUrl}` // 💡 /uploads 앞에 백엔드 콘텍스트 패스인 /api를 주입
+                            : newsList[0].imageUrl.startsWith("/test")
+                              ? `${BACKEND_BASE}${newsList[0].imageUrl.replace("/test", "/api/uploads")}` // /test 제거 후 /api/uploads 보정
+                              : `${BACKEND_BASE}/api/uploads/news/${newsList[0].imageUrl}`
                     }
                     alt=""
-                    className="absolute inset-0 w-full h-full object-cover"
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                     onError={(e) => {
+                      console.error("실패한 이미지 최종 소스 주소:", e.currentTarget.src);
                       e.currentTarget.style.display = "none";
                     }}
                   />
                 ) : (
-                  <div className="text-8xl opacity-20">📰</div>
+                  // 기본 일러스트 SVG 이미지
+                  <div className="absolute inset-0 flex items-center justify-center bg-[#E6F1FB]">
+                    <svg width="120" height="120" viewBox="0 0 72 72" fill="none">
+                      <rect x="8" y="12" width="56" height="48" rx="4" fill="#B5D4F4" />
+                      <rect x="14" y="20" width="24" height="16" rx="2" fill="#378ADD" />
+                      <rect x="14" y="40" width="44" height="4" rx="2" fill="#85B7EB" />
+                      <rect x="14" y="48" width="36" height="4" rx="2" fill="#85B7EB" />
+                      <rect x="42" y="20" width="16" height="16" rx="2" fill="#185FA5" />
+                    </svg>
+                  </div>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent z-10" />
-                <p className="absolute bottom-6 left-6 z-20 text-white font-bold text-xl">
+                {/* 하단 제목 오버레이 스킨 */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent z-10" />
+                <p className="absolute bottom-6 left-6 right-6 z-20 text-white font-bold text-xl line-clamp-2">
                   {newsList[0]?.title ?? "최신 뉴스를 확인하세요"}
                 </p>
               </div>

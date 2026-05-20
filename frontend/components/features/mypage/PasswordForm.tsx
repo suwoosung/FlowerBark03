@@ -6,7 +6,7 @@ import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
 import clientAxios from "@/lib/clientAxios";
 
-export default function PasswordPage() {
+export default function PasswordForm() {
   const router = useRouter();
 
   const [currentPassword, setCurrentPassword] = useState("");
@@ -60,22 +60,21 @@ export default function PasswordPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#fdfaf5]">
+      {/* 💡 헤더를 컴포넌트 내부 상단에 배치 */}
       <Header />
 
-      {/* 타이틀 영역 (MyPage랑 동일 스타일) */}
+      {/* 타이틀 영역 */}
       <div className="bg-white border-b py-6 text-center">
-        <h1 className="text-2xl font-bold text-gray-800">
-          비밀번호 변경
-        </h1>
-
+        <h1 className="text-2xl font-bold text-gray-800">비밀번호 변경</h1>
         <p className="text-sm text-gray-400 mt-1">
           마이페이지 &gt; 비밀번호 변경
         </p>
       </div>
 
+      {/* 중앙 폼 영역 */}
       <div className="max-w-2xl mx-auto w-full py-8 px-4 flex-1">
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 flex flex-col gap-5">
-
+          
           {/* 현재 비밀번호 */}
           <div className="flex flex-col gap-2">
             <label className="text-sm font-medium text-gray-600">
@@ -119,8 +118,7 @@ export default function PasswordPage() {
           {message && (
             <p
               className={`text-sm text-center ${
-                message.includes("오류") ||
-                message.includes("일치")
+                message.includes("오류") || message.includes("일치")
                   ? "text-red-400"
                   : "text-green-500"
               }`}
@@ -148,6 +146,7 @@ export default function PasswordPage() {
         </div>
       </div>
 
+      {/* 💡 푸터를 컴포넌트 내부 하단에 배치 */}
       <Footer />
     </div>
   );
