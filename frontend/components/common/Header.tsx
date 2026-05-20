@@ -57,7 +57,9 @@ export default function Header() {
       <div className="flex items-center gap-5 pr-6">
 
         {/* SEARCH */}
+        {/* SEARCH */}
         <div className="flex items-center rounded-full border border-gray-300 bg-white px-3 py-1">
+
           <input
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
@@ -65,8 +67,17 @@ export default function Header() {
             placeholder="검색어 입력"
             className="w-[180px] bg-transparent text-sm outline-none"
           />
-        </div>
 
+          {/* 🔥 검색 버튼 추가 */}
+          <button
+            onClick={handleSearch}
+            className="ml-2 text-sm font-bold text-blue-500 hover:text-blue-700"
+          >
+            검색
+          </button>
+
+        </div>
+        
         {/* LANGUAGE */}
         <div className="flex overflow-hidden rounded-full border border-gray-300 bg-white text-sm font-bold">
           <button
