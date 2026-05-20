@@ -67,6 +67,7 @@ public class SecurityConfig {
                 //    POST·PUT·DELETE는 아래 authenticated()로 내려감
                 .requestMatchers(HttpMethod.GET, "/news/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/community/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/search/**").permitAll()
 
                 // 4) 관리자 전용
                 .requestMatchers("/admin/**").hasAuthority("ROLE_ADMIN")
