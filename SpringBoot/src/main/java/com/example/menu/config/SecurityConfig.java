@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod; // 💡 HTTP Method 제한을 위해 추가 필수!
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -56,8 +57,18 @@ public class SecurityConfig {
 					)
 			.authorizeHttpRequests( auth ->
 					auth
+					// 1) 로그인 없이 무조건 전방 통과 허용할 API 구역
 					.requestMatchers("/auth/login","/auth/signup","/auth/logout","/auth/refresh").permitAll()
 					.requestMatchers("/oauth2/**","/login**","/error").permitAll()
+					.requestMatchers("/translate/**").permitAll()
+					.requestMatchers("/uploads/**", "/api/uploads/**").permitAll()
+					
+					// 2) 🔐 핵심 수정: 뉴스 및 커뮤니티는 오직 "GET(조회)" 요청만 비회원 허용!
+					// POST(등록), PUT(수정), DELETE(삭제) 요청은 이 조건을 건너뛰고 하단의 authenticated()로 내려갑니다.
+					.requestMatchers(HttpMethod.GET, "/news/**").permitAll()
+					.requestMatchers(HttpMethod.GET, "/community/**").permitAll()
+					
+					// 3) 그 외의 모든 요청 및 경로(생성, 수정, 삭제 포함)는 로그인(인증) 필수
 					.requestMatchers("/**").authenticated()
 			);
 		http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);		
@@ -98,7 +109,3 @@ public class SecurityConfig {
 	}
 	
 }
-
-
-
-

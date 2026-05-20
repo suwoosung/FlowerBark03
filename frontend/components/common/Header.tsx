@@ -1,33 +1,79 @@
 "use client";
 
 import { useAuth } from "@/hook/useAuth";
-import clientAxios from "@/lib/clientAxios";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+
+const LANG_KEY = "preferred_lang";
 
 export default function Header() {
   const { isLoggedIn, user, logout } = useAuth();
   const router = useRouter();
   const [keyword, setKeyword] = useState("");
+  const [currentLang, setCurrentLang] = useState<"KR" | "JP">("KR");
+  const [isTranslating, setIsTranslating] = useState(false);
 
   const translatePage = async (targetLang: "KR" | "JP") => {
-    const elements = document.querySelectorAll("[data-translate]");
-    const texts = Array.from(elements).map((el) => el.textContent || "");
+    if (isTranslating) return;
+
+    setIsTranslating(true);
+
+    // ✅ data-translate 없이 페이지 전체 텍스트 자동 수집
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+      {
+        acceptNode: (node) => {
+          const tag = node.parentElement?.tagName;
+          // script, style, input, button 내부 제외
+          if (
+            tag === "SCRIPT" ||
+            tag === "STYLE" ||
+            tag === "INPUT" ||
+            tag === "TEXTAREA"
+          )
+            return NodeFilter.FILTER_REJECT;
+          if (!node.textContent?.trim()) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        },
+      }
+    );
+
+    const nodes: Text[] = [];
+    while (walker.nextNode()) {
+      nodes.push(walker.currentNode as Text);
+    }
+
+    const texts = nodes.map((n) => n.textContent || "");
+
     try {
-      const { data } = await clientAxios.post("/translate-bulk", {
-        texts,
-        targetLang,
+      const res = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ texts, targetLang }),
       });
-      elements.forEach((el, i) => {
-        el.textContent = data.translatedTexts[i];
+
+      const data = await res.json();
+      console.log("번역 응답:", data);
+
+      if (!data.translatedTexts) return;
+
+      nodes.forEach((node, i) => {
+        if (data.translatedTexts[i]) {
+          node.textContent = data.translatedTexts[i];
+        }
       });
+
+      setCurrentLang(targetLang);
+      localStorage.setItem(LANG_KEY, targetLang);
     } catch (err) {
       console.error("번역 실패:", err);
+    } finally {
+      setIsTranslating(false);
     }
   };
 
-  // ✅ 검색 기능 활성화
   const handleSearch = () => {
     if (keyword.trim()) router.push(`/search?q=${keyword}`);
   };
@@ -37,32 +83,24 @@ export default function Header() {
 
       {/* LEFT LOGO */}
       <div className="flex items-center pl-6 text-2xl font-bold text-black">
-        <Link href="/" className="flex items-center gap-2" data-translate>
+        <Link href="/" className="flex items-center gap-2">
           <span className="text-pink-400">🌸</span>
-          꽃멍이
+          <span>꽃멍이</span>
         </Link>
       </div>
 
-      {/* CENTER NAV — ✅ 클릭 시 이동 */}
+      {/* CENTER NAV */}
       <nav className="flex gap-10 text-[16px] font-bold text-gray-700">
-        <Link href="/intro" className="transition hover:text-black" data-translate>
-          센터 소개
-        </Link>
-        <Link href="/business" className="transition hover:text-black" data-translate>
-          사업 소개
-        </Link>
-        <Link href="/community" className="transition hover:text-black" data-translate>
-          게시판
-        </Link>
-        <Link href="/guide" className="transition hover:text-black" data-translate>
-          이용 안내
-        </Link>
+        <Link href="/intro" className="transition hover:text-black">센터 소개</Link>
+        <Link href="/business" className="transition hover:text-black">사업 소개</Link>
+        <Link href="/community" className="transition hover:text-black">게시판</Link>
+        <Link href="/guide" className="transition hover:text-black">이용 안내</Link>
       </nav>
 
       {/* RIGHT AREA */}
       <div className="flex items-center gap-5 pr-6">
 
-        {/* ✅ 검색창 — 엔터 + 버튼 클릭 모두 동작 */}
+        {/* 검색창 */}
         <div className="flex items-center rounded-full border border-gray-300 bg-white px-3 py-1 shadow-sm">
           <input
             value={keyword}
@@ -71,10 +109,7 @@ export default function Header() {
             placeholder="검색어 입력"
             className="w-[180px] bg-transparent text-sm outline-none"
           />
-          <button
-            onClick={handleSearch}
-            className="text-red-500 transition hover:scale-110"
-          >
+          <button onClick={handleSearch} className="text-red-500 transition hover:scale-110">
             🔍
           </button>
         </div>
@@ -83,15 +118,25 @@ export default function Header() {
         <div className="flex overflow-hidden rounded-full border border-gray-300 bg-white text-sm font-bold shadow-sm">
           <button
             onClick={() => translatePage("KR")}
-            className="px-4 py-1 bg-white text-gray-700 hover:bg-gray-100"
+            disabled={isTranslating || currentLang === "KR"}
+            className={`px-4 py-1 transition ${
+              currentLang === "KR"
+                ? "bg-pink-400 text-white"
+                : "bg-white text-gray-700 hover:bg-gray-100"
+            }`}
           >
             한국어
           </button>
           <button
             onClick={() => translatePage("JP")}
-            className="border-l border-gray-300 px-4 py-1 bg-white text-gray-700 hover:bg-gray-100"
+            disabled={isTranslating || currentLang === "JP"}
+            className={`border-l border-gray-300 px-4 py-1 transition ${
+              currentLang === "JP"
+                ? "bg-pink-400 text-white"
+                : "bg-white text-gray-700 hover:bg-gray-100"
+            }`}
           >
-            日本語
+            {isTranslating ? "번역 중..." : "日本語"}
           </button>
         </div>
 
