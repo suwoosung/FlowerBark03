@@ -1,72 +1,35 @@
 "use client";
 
 import { useAuth } from "@/hook/useAuth";
+import { translateRealtimeNodes } from "@/lib/realtimeTranslate";
+import {
+  applyFixedTranslations,
+  getSavedLanguage,
+  setSavedLanguage,
+  t,
+} from "@/lib/uiTranslations";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-
-const LANG_KEY = "preferred_lang";
 
 export default function Header() {
   const { isLoggedIn, user, logout } = useAuth();
   const router = useRouter();
   const [keyword, setKeyword] = useState("");
-  const [currentLang, setCurrentLang] = useState<"KR" | "JP">("KR");
+  const [currentLang, setCurrentLang] = useState<"KR" | "JP">(getSavedLanguage);
   const [isTranslating, setIsTranslating] = useState(false);
 
   const translatePage = async (targetLang: "KR" | "JP") => {
     if (isTranslating) return;
 
+    setSavedLanguage(targetLang);
+    setCurrentLang(targetLang);
+    applyFixedTranslations(targetLang);
+
     setIsTranslating(true);
 
-    // ✅ data-translate 없이 페이지 전체 텍스트 자동 수집
-    const walker = document.createTreeWalker(
-      document.body,
-      NodeFilter.SHOW_TEXT,
-      {
-        acceptNode: (node) => {
-          const tag = node.parentElement?.tagName;
-          // script, style, input, button 내부 제외
-          if (
-            tag === "SCRIPT" ||
-            tag === "STYLE" ||
-            tag === "INPUT" ||
-            tag === "TEXTAREA"
-          )
-            return NodeFilter.FILTER_REJECT;
-          if (!node.textContent?.trim()) return NodeFilter.FILTER_REJECT;
-          return NodeFilter.FILTER_ACCEPT;
-        },
-      }
-    );
-
-    const nodes: Text[] = [];
-    while (walker.nextNode()) {
-      nodes.push(walker.currentNode as Text);
-    }
-
-    const texts = nodes.map((n) => n.textContent || "");
-
     try {
-      const res = await fetch("/api/translate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ texts, targetLang }),
-      });
-
-      const data = await res.json();
-      console.log("번역 응답:", data);
-
-      if (!data.translatedTexts) return;
-
-      nodes.forEach((node, i) => {
-        if (data.translatedTexts[i]) {
-          node.textContent = data.translatedTexts[i];
-        }
-      });
-
-      setCurrentLang(targetLang);
-      localStorage.setItem(LANG_KEY, targetLang);
+      await translateRealtimeNodes(targetLang);
     } catch (err) {
       console.error("번역 실패:", err);
     } finally {
@@ -79,22 +42,25 @@ export default function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 flex h-[70px] w-full items-center justify-between border-b bg-[#f5f5f5]">
+    <header
+      data-no-translate
+      className="sticky top-0 z-50 flex h-[70px] w-full items-center justify-between border-b bg-[#f5f5f5]"
+    >
 
       {/* LEFT LOGO */}
       <div className="flex items-center pl-6 text-2xl font-bold text-black">
         <Link href="/" className="flex items-center gap-2">
           <span className="text-pink-400">🌸</span>
-          <span>꽃멍이</span>
+          <span data-i18n="siteName">꽃멍이</span>
         </Link>
       </div>
 
       {/* CENTER NAV */}
       <nav className="flex gap-10 text-[16px] font-bold text-gray-700">
-        <Link href="/intro" className="transition hover:text-black">센터 소개</Link>
-        <Link href="/business" className="transition hover:text-black">사업 소개</Link>
-        <Link href="/community" className="transition hover:text-black">게시판</Link>
-        <Link href="/guide" className="transition hover:text-black">이용 안내</Link>
+        <Link href="/intro" className="transition hover:text-black" data-i18n="navIntro">센터 소개</Link>
+        <Link href="/business" className="transition hover:text-black" data-i18n="navBusiness">사업 소개</Link>
+        <Link href="/community" className="transition hover:text-black" data-i18n="navCommunity">게시판</Link>
+        <Link href="/guide" className="transition hover:text-black" data-i18n="navGuide">이용 안내</Link>
       </nav>
 
       {/* RIGHT AREA */}
@@ -107,6 +73,7 @@ export default function Header() {
             onChange={(e) => setKeyword(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSearch()}
             placeholder="검색어 입력"
+            data-i18n-placeholder="searchPlaceholder"
             className="w-[180px] bg-transparent text-sm outline-none"
           />
           <button onClick={handleSearch} className="text-red-500 transition hover:scale-110">
@@ -125,7 +92,7 @@ export default function Header() {
                 : "bg-white text-gray-700 hover:bg-gray-100"
             }`}
           >
-            한국어
+            {t("langKorean", currentLang)}
           </button>
           <button
             onClick={() => translatePage("JP")}
@@ -136,7 +103,7 @@ export default function Header() {
                 : "bg-white text-gray-700 hover:bg-gray-100"
             }`}
           >
-            {isTranslating ? "번역 중..." : "日本語"}
+            {isTranslating ? t("translating", currentLang) : t("langJapanese", currentLang)}
           </button>
         </div>
 
@@ -148,18 +115,19 @@ export default function Header() {
                 onClick={() => router.push("/mypage")}
                 className="text-sm text-black font-semibold hover:text-blue-600 transition"
               >
-                <strong>{user?.nickname ?? user?.email ?? "사용자"}</strong>님
+                <strong>{user?.nickname ?? user?.email ?? t("defaultUser", currentLang)}</strong>
+                {currentLang === "JP" ? "さん" : "님"}
               </button>
               <button
                 onClick={logout}
                 className="border border-gray-300 bg-white px-3 py-1 text-xs text-black transition hover:bg-gray-100"
               >
-                로그아웃
+                {t("logout", currentLang)}
               </button>
             </>
           ) : (
             <Link href="/login" className="font-bold text-blue-600 hover:underline">
-              로그인
+              {t("login", currentLang)}
             </Link>
           )}
         </div>

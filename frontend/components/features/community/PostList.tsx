@@ -156,8 +156,8 @@ export default function PostList() {
       <Header />
 
       <div className="bg-white border-b py-6 text-center">
-        <h1 className="text-2xl font-bold text-gray-800">게시판</h1>
-        <p className="text-sm text-gray-400 mt-1">홈 &gt; 게시판</p>
+        <h1 className="text-2xl font-bold text-gray-800" data-i18n="board">게시판</h1>
+        <p className="text-sm text-gray-400 mt-1" data-i18n="breadcrumbBoard">홈 &gt; 게시판</p>
       </div>
 
       <div className="max-w-3xl mx-auto w-full py-6 px-4 flex-1">
@@ -172,7 +172,9 @@ export default function PostList() {
                   : "text-gray-400 hover:text-gray-600"
               }`}
             >
-              {tab === "1" ? "커뮤니티" : "뉴스"}
+              <span data-i18n={tab === "1" ? "community" : "news"}>
+                {tab === "1" ? "커뮤니티" : "뉴스"}
+              </span>
             </button>
           ))}
         </div>
@@ -181,6 +183,7 @@ export default function PostList() {
           <input
             type="text"
             placeholder="검색어를 입력하세요"
+            data-i18n-placeholder="searchInputLong"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSearch()}
@@ -190,13 +193,13 @@ export default function PostList() {
             onClick={handleSearch}
             className="px-4 py-2.5 bg-gray-800 text-white rounded-xl text-sm font-medium hover:bg-gray-700"
           >
-            검색
+            <span data-i18n="search">검색</span>
           </button>
           <button
             onClick={() => router.push(`/community/create?type=${activeTab}`)}
             className="px-4 py-2.5 bg-blue-500 text-white rounded-xl text-sm font-medium hover:bg-blue-600"
           >
-            글쓰기
+            <span data-i18n="writePost">글쓰기</span>
           </button>
         </div>
 
@@ -217,9 +220,9 @@ export default function PostList() {
         </div>
 
         {loading ? (
-          <div className="py-20 text-center text-gray-400 text-sm">불러오는 중...</div>
+          <div className="py-20 text-center text-gray-400 text-sm" data-i18n="loading">불러오는 중...</div>
         ) : posts.length === 0 ? (
-          <div className="py-20 text-center text-gray-400 text-sm">
+          <div className="py-20 text-center text-gray-400 text-sm" data-i18n="noPosts">
             게시글이 없습니다.
           </div>
         ) : (
@@ -242,14 +245,14 @@ export default function PostList() {
                   />
                 )}
                 <div className="p-4">
-                  <p className="font-bold text-lg">{post.title}</p>
-                  <p className="text-sm text-gray-500 line-clamp-2">{post.content}</p>
+                  <p className="font-bold text-lg" data-realtime-translate>{post.title}</p>
+                  <p className="text-sm text-gray-500 line-clamp-2" data-realtime-translate>{post.content}</p>
                   <div className="flex gap-4 text-xs text-gray-400 mt-3">
                     <button onClick={(e) => handleLike(e, post.postId)}>
-                      좋아요 {post.likeCount ?? 0}
+                      <span data-i18n="like">좋아요</span> {post.likeCount ?? 0}
                     </button>
-                    <span>댓글 {post.commentCount ?? 0}</span>
-                    <span>조회 {post.viewCount ?? 0}</span>
+                    <span><span data-i18n="comments">댓글</span> {post.commentCount ?? 0}</span>
+                    <span><span data-i18n="views">조회</span> {post.viewCount ?? 0}</span>
                   </div>
                 </div>
               </div>
