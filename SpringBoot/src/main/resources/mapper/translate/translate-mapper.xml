@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="translate">
+
+  <!-- 캐시 조회 -->
+  <select id="getCache" resultType="map">
+    SELECT translated
+    FROM translation_cache
+    WHERE original = #{original}
+    AND target_lang = #{targetLang}
+  </select>
+
+  <!-- 캐시 저장 (핵심 수정) -->
+  <insert id="saveCache">
+    INSERT INTO translation_cache (
+      id,
+      original,
+      translated,
+      target_lang
+    )
+    VALUES (
+      translation_cache_seq.NEXTVAL,
+      #{original},
+      #{translated},
+      #{targetLang}
+    )
+  </insert>
+
+</mapper>

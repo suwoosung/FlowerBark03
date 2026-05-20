@@ -1,11 +1,8 @@
-export type EmotionType = 'happy' | 'sad' | 'angry' | 'calm' | 'anxious';
-
-export interface DiaryEntry {
-  id: string;
-  date: string; // YYYY-MM-DD
+export interface Diary {
+  diaryId: number;
+  userNo: number;
   title: string;
   content: string;
-  emotion: EmotionType;
-  imageUrl?: string;
-  isPrivate: boolean;
+  createdAt: string;
+  updatedAt: string;
 }

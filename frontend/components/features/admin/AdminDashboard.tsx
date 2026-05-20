@@ -1,87 +1,76 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BookOpen, FileText, MessageSquare, Users } from "lucide-react";
 import LoadingBox from "@/components/common/LoadingBox";
 import clientAxios from "@/lib/clientAxios";
 
 interface Stats {
   totalUsers: number;
   totalPosts: number;
+  totalDiaries: number;
   totalInquiries: number;
   todayVisitors: number;
 }
 
+const statItems = [
+  { key: "totalUsers", label: "전체 사용자", icon: Users },
+  { key: "totalPosts", label: "전체 게시글", icon: FileText },
+  { key: "totalDiaries", label: "활성 일기", icon: BookOpen },
+  { key: "totalInquiries", label: "문의", icon: MessageSquare },
+] as const;
+
 export default function AdminDashboard() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    fetchStats();
+    const fetchStats = async () => {
+      try {
+        const { data } = await clientAxios.get<Stats>("/admin/stats");
+        setStats(data);
+      } catch (err) {
+        console.error("관리자 통계 조회 실패", err);
+        setError("통계를 불러오지 못했습니다.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    void fetchStats();
   }, []);
 
-  const fetchStats = async () => {
-    try {
-      const { data } = await clientAxios.get("/admin/stats");
-      setStats(data);
-    } catch (err) {
-      console.error("통계 로딩 실패", err);
-      setStats({
-        totalUsers: 1284,
-        totalPosts: 342,
-        totalInquiries: 57,
-        todayVisitors: 128,
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
-    <div className="flex flex-col flex-1 p-8">
-      <h1 className="text-2xl font-bold text-gray-800 mb-8">대시보드</h1>
+    <div className="flex flex-1 flex-col p-6">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-slate-900">관리자 대시보드</h1>
+        <p className="mt-1 text-sm text-slate-500">서비스 운영 현황을 확인합니다.</p>
+      </div>
 
       {loading ? (
         <LoadingBox text="통계를 불러오는 중..." />
+      ) : error ? (
+        <div className="rounded-lg border border-red-100 bg-white p-8 text-sm text-red-500">
+          {error}
+        </div>
       ) : (
-        <>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-            {[
-              { label: "전체 회원수", value: stats?.totalUsers },
-              { label: "전체 게시글수", value: stats?.totalPosts },
-              { label: "문의수", value: stats?.totalInquiries },
-              { label: "오늘 방문자", value: stats?.todayVisitors },
-            ].map((item) => (
-              <div key={item.label} className="bg-white rounded-xl shadow p-6">
-                <p className="text-sm text-gray-500 mb-1">{item.label}</p>
-                <p className="text-3xl font-bold text-gray-800">
-                  {item.value?.toLocaleString()}
-                </p>
-              </div>
-            ))}
-          </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+          {statItems.map((item) => {
+            const Icon = item.icon;
+            const value = stats?.[item.key] ?? 0;
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-            {["그래프 1", "그래프 2"].map((label) => (
-              <div key={label} className="bg-white rounded-xl shadow p-6">
-                <h3 className="text-sm font-semibold text-gray-500 mb-4">{label}</h3>
-                <div className="h-48 bg-gray-100 rounded-lg flex items-center justify-center text-gray-400">
-                  그래프
+            return (
+              <div key={item.key} className="rounded-lg border border-slate-100 bg-white p-5 shadow-sm">
+                <div className="mb-4 flex items-center justify-between">
+                  <p className="text-sm font-semibold text-slate-500">{item.label}</p>
+                  <Icon size={18} className="text-blue-600" />
                 </div>
+                <p className="text-3xl font-bold text-slate-900">{value.toLocaleString()}</p>
               </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {["리스트 1", "리스트 2"].map((label) => (
-              <div key={label} className="bg-white rounded-xl shadow p-6">
-                <h3 className="text-sm font-semibold text-gray-500 mb-4">{label}</h3>
-                <div className="h-48 bg-gray-100 rounded-lg flex items-center justify-center text-gray-400">
-                  리스트
-                </div>
-              </div>
-            ))}
-          </div>
-        </>
+            );
+          })}
+        </div>
       )}
     </div>
   );

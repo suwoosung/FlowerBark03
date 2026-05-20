@@ -31,10 +31,43 @@ interface Comment {
   commentCont: string;
 }
 
-const getImageSrc = (imageUrl: string) =>
-  imageUrl.startsWith("http")
-    ? imageUrl
-    : `${process.env.NEXT_PUBLIC_API_URL}/api${imageUrl}`;
+/**
+ * 백엔드 server.servlet.context-path=/api 환경에 맞춘 이미지 보정 함수
+ */
+const getImageSrc = (imageUrl?: string) => {
+  if (!imageUrl) return "";
+
+  // 1. 이미 완전한 URL 구조라면 그대로 반환
+  if (imageUrl.startsWith("http")) return imageUrl;
+
+  // 백엔드 기본 베이스 주소 설정 (환경변수 또는 에러가 발생했던 IP 대역 반영)
+  const base = process.env.NEXT_PUBLIC_API_URL || "http://192.168.10.33:8081";
+
+  // 역슬래시 치환
+  let path = imageUrl.replace(/\\/g, "/");
+
+  /**
+   * 2. 백엔드 static 경로 매핑에 맞춰 쓰레기 경로 보정
+   */
+  path = path
+    .replace("/images/community/community", "/uploads/community")
+    .replace("/images/community", "/uploads/community")
+    .replace("/uploads/uploads", "/uploads")
+    .replace(/\/{2,}/g, "/");
+
+  /**
+   * 3. uploads 접두사 보정 및 context-path(/api) 추가
+   */
+  if (!path.startsWith("/uploads")) {
+    path = `/uploads${path.startsWith("/") ? "" : "/"}${path}`;
+  }
+
+  // 백엔드 세팅에 맞춰 URL 중간에 중복 없이 /api를 끼워넣어 줍니다.
+  const hasApi = base.endsWith("/api") || path.startsWith("/api");
+  const contextPath = hasApi ? "" : "/api";
+
+  return `${base}${contextPath}${path}`;
+};
 
 export default function PostDetail() {
   const router = useRouter();
@@ -71,7 +104,6 @@ export default function PostDetail() {
   }, [postId, type]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchPost();
     fetchComments();
   }, [fetchPost, fetchComments]);
@@ -122,15 +154,20 @@ export default function PostDetail() {
 
       <div className="max-w-3xl mx-auto w-full py-8 px-4 flex-1">
         <div className="bg-white rounded-2xl border shadow-sm overflow-hidden mb-6">
+          {/* 보정 함수를 적용한 이미지 렌더링 영역 */}
           {post?.imageUrl && (
-            <img
-              src={getImageSrc(post.imageUrl)}
-              alt="게시글 이미지"
-              className="w-full h-56 object-cover"
-              onError={(e) => {
-                e.currentTarget.style.display = "none";
-              }}
-            />
+            <div className="w-full h-auto max-h-[500px] overflow-hidden bg-gray-50 flex items-center justify-center border-b">
+              <img
+                src={getImageSrc(post.imageUrl)}
+                alt="게시글 이미지"
+                className="w-full h-auto object-cover"
+                onError={(e) => {
+                  // 이미지 로드 실패 시 원인 파악을 위해 콘솔로그 출력 후 요소를 숨깁니다.
+                  console.error("상세 페이지 이미지 로드 실패 주소:", e.currentTarget.src);
+                  e.currentTarget.style.display = "none";
+                }}
+              />
+            </div>
           )}
 
           <div className="p-6">

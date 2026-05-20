@@ -4,186 +4,202 @@ import { useEffect, useState } from "react";
 import Button from "@/components/common/Button";
 import Input from "@/components/common/Input";
 import LoadingBox from "@/components/common/LoadingBox";
-import Pagination from "@/components/common/Pagination";
 import Modal from "@/components/common/Modal";
+import Pagination from "@/components/common/Pagination";
 import clientAxios from "@/lib/clientAxios";
 
-interface User {
-  userId: number;
+interface AdminUser {
+  userNo: number;
+  userId: string;
   username: string;
-  email: string;
+  email: string | null;
   createdAt: string;
-  status: "활성" | "차단";
-  role: "일반" | "관리자";
+  status: "ACTIVE" | "BLOCKED";
+  roleId: 1 | 2;
+  roleName: "ROLE_USER" | "ROLE_ADMIN";
 }
 
+const roleLabel = (roleId: number) => (roleId === 2 ? "관리자" : "일반");
+const statusLabel = (status: AdminUser["status"]) =>
+  status === "BLOCKED" ? "차단" : "활성";
+
 export default function AdminUsers() {
-  const [users, setUsers] = useState<User[]>([]);
+  const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchInput, setSearchInput] = useState("");
   const [keyword, setKeyword] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
+  const [selectedRoleId, setSelectedRoleId] = useState<1 | 2>(1);
   const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
-    fetchUsers(currentPage, keyword);
-  }, [currentPage, keyword]);
+    const fetchUsers = async () => {
+      setLoading(true);
 
-  const fetchUsers = async (page: number, kw: string) => {
-    setLoading(true);
-    try {
-      const { data } = await clientAxios.get("/admin/users", {
-        params: { page: page - 1, size: 10, ...(kw ? { keyword: kw } : {}) },
-      });
-      setUsers(data.content ?? []);
-      setTotalPages(data.totalPages ?? 1);
-    } catch (err) {
-      console.error("유저 로딩 실패", err);
-      setUsers(
-        Array.from({ length: 7 }, (_, i) => ({
-          userId: i + 1,
-          username: `임시${i + 1}`,
-          email: "temp@naver.com",
-          createdAt: "05:21",
-          status: "활성",
-          role: "일반",
-        }))
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+      try {
+        const { data } = await clientAxios.get("/admin/users", {
+          params: { page: currentPage - 1, size: 10, ...(keyword ? { keyword } : {}) },
+        });
+
+        setUsers(data.content ?? []);
+        setTotalPages(data.totalPages ?? 1);
+      } catch (err) {
+        console.error("사용자 목록 조회 실패", err);
+        setUsers([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    void fetchUsers();
+  }, [currentPage, keyword]);
 
   const handleSearch = () => {
     setCurrentPage(1);
-    setKeyword(searchInput);
+    setKeyword(searchInput.trim());
   };
 
-  const handleBlock = async (userId: number, currentStatus: User["status"]) => {
-    const newStatus: User["status"] = currentStatus === "활성" ? "차단" : "활성";
-    try {
-      await clientAxios.patch(`/admin/users/${userId}/status`, { status: newStatus });
-      setUsers((prev) =>
-        prev.map((u) => u.userId === userId ? { ...u, status: newStatus } : u)
-      );
-    } catch (err) {
-      console.error("상태 변경 실패", err);
-    }
+  const openRoleModal = (user: AdminUser) => {
+    setSelectedUser(user);
+    setSelectedRoleId(user.roleId);
+    setModalOpen(true);
   };
 
   const handleRoleChange = async () => {
-    if (!selectedUser) return;
-    try {
-      await clientAxios.patch(`/admin/users/${selectedUser.userId}/role`, {
-        role: selectedUser.role,
-      });
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.userId === selectedUser.userId ? { ...u, role: selectedUser.role } : u
-        )
-      );
-      setModalOpen(false);
-    } catch (err) {
-      console.error("권한 변경 실패", err);
+    if (!selectedUser) {
+      return;
     }
+
+    await clientAxios.patch(`/admin/users/${selectedUser.userNo}/role`, {
+      roleId: selectedRoleId,
+    });
+
+    setUsers((prev) =>
+      prev.map((user) =>
+        user.userNo === selectedUser.userNo
+          ? {
+              ...user,
+              roleId: selectedRoleId,
+              roleName: selectedRoleId === 2 ? "ROLE_ADMIN" : "ROLE_USER",
+            }
+          : user
+      )
+    );
+    setModalOpen(false);
+  };
+
+  const handleStatusToggle = async (user: AdminUser) => {
+    const nextStatus: AdminUser["status"] = user.status === "ACTIVE" ? "BLOCKED" : "ACTIVE";
+
+    await clientAxios.patch(`/admin/users/${user.userNo}/status`, {
+      status: nextStatus,
+    });
+
+    setUsers((prev) =>
+      prev.map((item) => (item.userNo === user.userNo ? { ...item, status: nextStatus } : item))
+    );
   };
 
   return (
-    <div className="min-h-screen w-full bg-gray-100 flex">
-      <aside className="w-[240px] bg-white border-r hidden md:block">
-        <div className="p-5 font-bold text-lg">ADMIN</div>
-      </aside>
+    <div className="flex flex-1 flex-col p-6">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-slate-900">사용자 관리</h1>
+        <p className="mt-1 text-sm text-slate-500">사용자 권한과 계정 상태를 관리합니다.</p>
+      </div>
 
-      <main className="flex-1 flex flex-col overflow-hidden">
-        <div className="flex-1 overflow-auto p-6">
-          <h1 className="text-2xl font-bold mb-6">사용자 관리</h1>
+      <div className="mb-5 flex max-w-xl gap-2">
+        <Input
+          placeholder="아이디, 이름, 이메일 검색"
+          value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)}
+          onKeyDown={(event) => event.key === "Enter" && handleSearch()}
+        />
+        <Button onClick={handleSearch}>검색</Button>
+      </div>
 
-          <div className="flex gap-2 mb-6">
-            <Input
-              placeholder="검색창"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-            />
-            <Button onClick={handleSearch}>검색</Button>
-          </div>
-
-          <div className="bg-white rounded-xl shadow overflow-hidden">
-            <table className="w-full text-sm text-center">
-              <thead className="bg-gray-50 border-b">
-                <tr>
-                  <th className="p-3">유저번호</th>
-                  <th>이름</th>
-                  <th>이메일</th>
-                  <th>가입시간</th>
-                  <th>상태</th>
-                  <th>등급</th>
-                  <th>관리</th>
+      <div className="overflow-hidden rounded-lg border border-slate-100 bg-white shadow-sm">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b bg-slate-50 text-slate-500">
+            <tr>
+              <th className="p-3">번호</th>
+              <th>아이디</th>
+              <th>이름</th>
+              <th>이메일</th>
+              <th>가입일</th>
+              <th>상태</th>
+              <th>권한</th>
+              <th className="text-center">관리</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr>
+                <td colSpan={8}>
+                  <LoadingBox text="사용자를 불러오는 중..." />
+                </td>
+              </tr>
+            ) : users.length === 0 ? (
+              <tr>
+                <td colSpan={8} className="p-10 text-center text-slate-400">
+                  사용자가 없습니다.
+                </td>
+              </tr>
+            ) : (
+              users.map((user) => (
+                <tr key={user.userNo} className="border-b last:border-b-0 hover:bg-slate-50">
+                  <td className="p-3 font-medium text-slate-700">{user.userNo}</td>
+                  <td>{user.userId}</td>
+                  <td>{user.username}</td>
+                  <td>{user.email ?? "-"}</td>
+                  <td>{user.createdAt}</td>
+                  <td>
+                    <span
+                      className={`rounded px-2 py-1 text-xs font-semibold ${
+                        user.status === "ACTIVE"
+                          ? "bg-green-50 text-green-700"
+                          : "bg-red-50 text-red-700"
+                      }`}
+                    >
+                      {statusLabel(user.status)}
+                    </span>
+                  </td>
+                  <td>{roleLabel(user.roleId)}</td>
+                  <td>
+                    <div className="flex justify-center gap-2">
+                      <Button variant="outline" onClick={() => openRoleModal(user)}>
+                        권한
+                      </Button>
+                      <Button variant="outline" onClick={() => handleStatusToggle(user)}>
+                        {user.status === "ACTIVE" ? "차단" : "해제"}
+                      </Button>
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr>
-                    <td colSpan={7}>
-                      <LoadingBox text="로딩중..." />
-                    </td>
-                  </tr>
-                ) : (
-                  users.map((user) => (
-                    <tr key={user.userId} className="border-b hover:bg-gray-50">
-                      <td className="p-3">{String(user.userId).padStart(4, "0")}</td>
-                      <td>{user.username}</td>
-                      <td>{user.email}</td>
-                      <td>{user.createdAt}</td>
-                      <td>
-                        <span className={`px-2 py-1 rounded text-xs ${
-                          user.status === "활성"
-                            ? "bg-green-100 text-green-600"
-                            : "bg-red-100 text-red-500"
-                        }`}>
-                          {user.status}
-                        </span>
-                      </td>
-                      <td>{user.role}</td>
-                      <td>
-                        <div className="flex gap-2 justify-center">
-                          <Button onClick={() => { setSelectedUser(user); setModalOpen(true); }}>
-                            수정
-                          </Button>
-                          <Button onClick={() => handleBlock(user.userId, user.status)}>
-                            {user.status === "활성" ? "차단" : "해제"}
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
 
-          <div className="mt-4">
-            <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
-          </div>
-        </div>
-      </main>
+      <div className="mt-4">
+        <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
+      </div>
 
-      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title="사용자 정보 수정">
+      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title="권한 변경">
         {selectedUser && (
           <div className="flex flex-col gap-4">
+            <p className="text-sm text-slate-600">
+              {selectedUser.userId} 계정의 권한을 변경합니다.
+            </p>
             <select
-              value={selectedUser.role}
-              onChange={(e) =>
-                setSelectedUser((prev) =>
-                  prev ? { ...prev, role: e.target.value as User["role"] } : prev
-                )
-              }
-              className="border p-2 rounded"
+              value={selectedRoleId}
+              onChange={(event) => setSelectedRoleId(Number(event.target.value) as 1 | 2)}
+              className="rounded border border-slate-200 p-2 text-sm"
             >
-              <option value="일반">일반</option>
-              <option value="관리자">관리자</option>
+              <option value={1}>일반 사용자</option>
+              <option value={2}>관리자</option>
             </select>
             <Button onClick={handleRoleChange}>저장</Button>
           </div>

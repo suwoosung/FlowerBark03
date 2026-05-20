@@ -26,10 +26,43 @@ interface Post {
   imageUrl?: string;
 }
 
-const getImageSrc = (imageUrl: string) =>
-  imageUrl.startsWith("http")
-    ? imageUrl
-    : `${process.env.NEXT_PUBLIC_API_URL}/api${imageUrl}`;
+/**
+ * 백엔드 server.servlet.context-path=/api 환경에 맞춘 이미지 보정 함수
+ */
+const getImageSrc = (imageUrl?: string) => {
+  if (!imageUrl) return "";
+
+  // 1. 이미 완전한 URL 구조라면 그대로 반환
+  if (imageUrl.startsWith("http")) return imageUrl;
+
+  // 백엔드 기본 베이스 주소 설정 (환경변수 또는 로컬 기본값)
+  const base = process.env.NEXT_PUBLIC_API_URL || "http://192.168.10.33:8081";
+
+  // 역슬래시 치환
+  let path = imageUrl.replace(/\\/g, "/");
+
+  /**
+   * 2. 백엔드 static 경로 매핑에 맞춰 쓰레기 경로 보정
+   */
+  path = path
+    .replace("/images/community/community", "/uploads/community")
+    .replace("/images/community", "/uploads/community")
+    .replace("/uploads/uploads", "/uploads")
+    .replace(/\/{2,}/g, "/");
+
+  /**
+   * 3. uploads 접두사 보정 및 context-path(/api) 추가
+   */
+  if (!path.startsWith("/uploads")) {
+    path = `/uploads${path.startsWith("/") ? "" : "/"}${path}`;
+  }
+
+  // 백엔드 context-path 세팅(/api)에 맞춰 URL 중간에 중복되지 않게 /api를 끼워넣어 줍니다.
+  const hasApi = base.endsWith("/api") || path.startsWith("/api");
+  const contextPath = hasApi ? "" : "/api";
+
+  return `${base}${contextPath}${path}`;
+};
 
 export default function PostList() {
   const router = useRouter();
@@ -72,28 +105,29 @@ export default function PostList() {
     [token]
   );
 
+  // 💡 [변경 포인트 1] 두 개로 쪼개져 서로 충돌하던 useEffect를 하나로 깔끔하게 통합했습니다.
+  // 이로 인해 state 변경 타이밍이 꼬여 빈 src를 순간적으로 렌더링하던 현상이 방지됩니다.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setCurrentPage(1);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchPosts(1, activeTab, keyword, activeSort);
-  }, [activeTab, keyword, activeSort, fetchPosts]);
-
-  useEffect(() => {
-    if (currentPage === 1) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchPosts(currentPage, activeTab, keyword, activeSort);
   }, [currentPage, activeTab, keyword, activeSort, fetchPosts]);
+
+  // 💡 [변경 포인트 2] 정렬 조건이 바뀔 때도 페이지를 1로 안전하게 돌려줍니다.
+  const handleSortChange = (sort: SortType) => {
+    setActiveSort(sort);
+    setCurrentPage(1);
+  };
 
   const handleTabChange = (tab: BoardType) => {
     setActiveTab(tab);
     setKeyword("");
     setSearchInput("");
+    setCurrentPage(1); // 💡 탭이 바뀌면 1페이지부터 보여주도록 초기화
     router.push(`/community?type=${tab}`);
   };
 
   const handleSearch = () => {
     setKeyword(searchInput);
+    setCurrentPage(1); // 💡 검색어를 입력했을 때도 1페이지부터 검색 결과가 나오도록 초기화
   };
 
   const handleLike = async (e: React.MouseEvent, postId: number) => {
@@ -170,7 +204,7 @@ export default function PostList() {
           {(["Relevant", "Latest", "Top"] as SortType[]).map((sort) => (
             <button
               key={sort}
-              onClick={() => setActiveSort(sort)}
+              onClick={() => handleSortChange(sort)} // 💡 수정된 정렬 핸들러 연결
               className={`pb-2.5 text-sm font-medium border-b-2 -mb-px transition ${
                 activeSort === sort
                   ? "border-gray-800 text-gray-800"
@@ -196,11 +230,10 @@ export default function PostList() {
                 onClick={() => router.push(`/community/${post.postId}?type=${activeTab}`)}
                 className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition cursor-pointer overflow-hidden"
               >
-                {post.imageUrl && (
+                {/* 💡 post.imageUrl 구조 보정: 유효한 이미지 주소가 조립될 때만 태그 생성 */}
+                {post.imageUrl && getImageSrc(post.imageUrl) && (
                   <img
-                    src={
-                      getImageSrc(post.imageUrl)
-                    }
+                    src={getImageSrc(post.imageUrl)}
                     className="w-full h-auto block"
                     alt="post"
                     onError={(e) => {

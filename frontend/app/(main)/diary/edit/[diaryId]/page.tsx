@@ -1,9 +1,11 @@
 import DiaryEditor from "@/components/features/diary/DiaryEditor";
 
 interface Props {
-  params: { diaryId: string };
+  params: Promise<{ diaryId: string }>;
 }
 
-export default function DiaryEditPage({ params }: Props) {
-  return <DiaryEditor mode="edit" diaryId={params.diaryId} />;
+export default async function DiaryEditPage({ params }: Props) {
+  const { diaryId } = await params;
+
+  return <DiaryEditor mode="edit" diaryId={diaryId} />;
 }

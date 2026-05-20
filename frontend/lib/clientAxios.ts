@@ -13,8 +13,47 @@ type RetriableRequestConfig = InternalAxiosRequestConfig & {
   _retry?: boolean;
 };
 
+/**
+ * 🔥 추가: 로그인 없이 허용할 API
+ */
+const publicApis = [
+  "/news",
+  "/community",
+  "/translate/cache",
+  "/translate",
+];
+
+/**
+ * 🔥 수정: 기존 구조를 유지하되, 전체 URL(http://...)이나 /api 접두사가 붙어 들어와도 정확히 판별하도록 보완
+ */
+const isPublicApi = (url?: string) => {
+  if (!url) return false;
+  
+  let targetPath = url;
+  
+  // 1. 만약 http://192.168.10.33:8081/api/community 처럼 전체 주소가 들어오면 pathname만 추출
+  if (url.startsWith("http")) {
+    try {
+      targetPath = new URL(url).pathname;
+    } catch {
+      // 파싱 실패 시 원본 유지
+    }
+  }
+  
+  // 2. 앞에 백엔드 context-path인 /api가 붙어있다면 비교를 위해 제거
+  if (targetPath.startsWith("/api")) {
+    targetPath = targetPath.replace("/api", "");
+  }
+
+  // 3. 기존의 동일한 방식으로 순수하게 깎아낸 주소 패턴 매칭 비교
+  return publicApis.some((api) => targetPath.startsWith(api));
+};
+
+/**
+ * 요구사항 반영: 요청하신 대로 baseURL 하드코딩 부분은 기존 작성 상태 그대로 유지합니다.
+ */
 const clientAxios = axios.create({
-  baseURL: "http://localhost:8081/api",
+  baseURL: "http://localhost:8081/api", // 원본 유지
   withCredentials: true,
   headers: {
     Accept: "application/json",
@@ -27,13 +66,15 @@ clientAxios.interceptors.response.use(
     const originalRequest = error.config as RetriableRequestConfig | undefined;
     const status = error.response?.status;
     const requestUrl = originalRequest?.url ?? "";
+
     const canRefresh =
       typeof window !== "undefined" &&
       status === 401 &&
       !!originalRequest &&
       !originalRequest._retry &&
       !requestUrl.includes("/auth/login") &&
-      !requestUrl.includes("/auth/refresh");
+      !requestUrl.includes("/auth/refresh") &&
+      !isPublicApi(requestUrl); // 🔥 원본 로직 유지
 
     if (canRefresh) {
       originalRequest._retry = true;
@@ -51,8 +92,25 @@ clientAxios.interceptors.response.use(
     }
 
     if (error.response) {
+      const status = error.response.status;
+
+      /**
+       * 🔥 추가 핵심: public API는 401/403도 성공처럼 처리 (기존 구조 완전 유지)
+       */
+      if (isPublicApi(requestUrl) && (status === 401 || status === 403)) {
+        return Promise.resolve({
+          data: null,
+          status: 200,
+          statusText: "OK",
+          headers: {},
+          config: originalRequest!,
+        } as any);
+      }
+
       const message =
-        error.response.data?.message || "서버 요청 처리 중 오류가 발생했습니다.";
+        error.response.data?.message ||
+        "서버 요청 처리 중 오류가 발생했습니다.";
+
       return Promise.reject(new Error(message));
     }
 

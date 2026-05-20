@@ -31,8 +31,7 @@ public class JWTAutenticationFilter extends OncePerRequestFilter {
 
 	/**
 	 * JWT 인증 필터
-	 * 
-	 * - accessToken 쿠키를 읽어서 인증 처리
+	 * * - accessToken 쿠키를 읽어서 인증 처리
 	 * - 인증 성공 시 SecurityContextHolder 에 Authentication 저장
 	 */
 	@Override
@@ -42,9 +41,19 @@ public class JWTAutenticationFilter extends OncePerRequestFilter {
 			FilterChain filterChain)
 			throws ServletException, IOException {
 
+		// 1) 🔥 추가: 현재 들어온 요청 주소(URI) 확인
+		String requestURI = request.getRequestURI();
+
+		// 2) 🔥 추가: 이미지 업로드 경로는 토큰 검증을 생략하고 바로 다음 필터로 프리패스!
+		if (requestURI.startsWith("/uploads") || requestURI.startsWith("/api/uploads")) {
+			log.debug("정적 이미지 요청 검증 통과(Bypass): {}", requestURI);
+			filterChain.doFilter(request, response);
+			return; // 밑에 있는 쿠키 검사나 토큰 파싱 로직을 타지 않고 여기서 끝냅니다.
+		}
+
 		try {
 
-			// 1) 쿠키에서 accessToken 추출
+			// 기존 1) 쿠키에서 accessToken 추출
 			String token = CookieUtil.resolveAccessToken(request);
 
 			// 토큰이 없으면 다음 필터 진행
@@ -52,12 +61,12 @@ public class JWTAutenticationFilter extends OncePerRequestFilter {
 
 				log.debug("token : {}", token);
 
-				// 2) 토큰에서 userId 추출
+				// 기존 2) 토큰에서 userId 추출
 				Long userId = jwt.getUserId(token, CookieUtil.ACCESS_COOKIE);
 
 				log.debug("userId : {}", userId);
 
-				// 3) 사용자 조회
+				// 기존 3) 사용자 조회
 				User user = dao.findUserByUserId(userId);
 
 				// 사용자 없으면 인증 실패 처리
@@ -66,7 +75,7 @@ public class JWTAutenticationFilter extends OncePerRequestFilter {
 					return;
 				}
 
-				// 4) Authentication 생성
+				// 기존 4) Authentication 생성
 				UsernamePasswordAuthenticationToken authToken =
 						new UsernamePasswordAuthenticationToken(
 								userId,
@@ -77,7 +86,7 @@ public class JWTAutenticationFilter extends OncePerRequestFilter {
 										.toList()
 						);
 
-				// 5) SecurityContext 저장
+				// 기존 5) SecurityContext 저장
 				SecurityContextHolder
 						.getContext()
 						.setAuthentication(authToken);

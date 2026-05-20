@@ -3,6 +3,7 @@ import "./globals.css";
 
 import StoreProvider from "@/components/providers/StoreProvider";
 import UserInfoInitializer from "@/components/providers/UserInfoInitializer";
+import TranslateProvider from "@/components/common/TranslateProvider";
 
 export const metadata: Metadata = {
   title: "FlowerBark",
@@ -15,19 +16,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ko" className="h-full">
-
+    <html lang="ko" suppressHydrationWarning className="h-full">
       <body className="min-h-screen w-full bg-white text-[#333333] antialiased">
 
         <StoreProvider>
-          <UserInfoInitializer>
+          <TranslateProvider>
 
-            {/* 전체 앱 컨테이너 */}
-            <div className="flex min-h-screen flex-col w-full">
-              {children}
-            </div>
+            <UserInfoInitializer>
+              <div className="flex min-h-screen flex-col w-full">
+                {children}
+              </div>
 
-          </UserInfoInitializer>
+            </UserInfoInitializer>
+
+          </TranslateProvider>
         </StoreProvider>
 
       </body>

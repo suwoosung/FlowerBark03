@@ -36,6 +36,7 @@
         LEFT JOIN ROLE R
             ON U.ROLE_ID = R.ROLE_ID
         WHERE UPPER(U.USER_ID) = UPPER(#{userId})
+          AND U.USER_STATUS = 'ACTIVE'
     </select>
 
     <select id="findUserByUserId" resultMap="UserResult">
@@ -52,6 +53,7 @@
         LEFT JOIN ROLE R
             ON U.ROLE_ID = R.ROLE_ID
         WHERE U.USER_NO = #{userId}
+          AND U.USER_STATUS = 'ACTIVE'
     </select>
 
     <insert id="insertNormalUser">
@@ -98,6 +100,7 @@
         LEFT JOIN ROLE R
             ON U.ROLE_ID = R.ROLE_ID
         WHERE UPPER(U.USER_ID) = UPPER(#{userId})
+          AND U.USER_STATUS = 'ACTIVE'
     </select>
 
     <select id="findUserByProvider" resultMap="UserResult">
@@ -114,6 +117,7 @@
             ON U.ROLE_ID = R.ROLE_ID
         WHERE UI.PROVIDER = #{provider}
           AND UI.PROVIDER_USER_NO = #{providerUserId}
+          AND U.USER_STATUS = 'ACTIVE'
     </select>
 
     <insert id="insertUser">

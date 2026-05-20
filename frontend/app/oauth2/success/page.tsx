@@ -29,6 +29,7 @@ export default function OAuth2SuccessPage() {
           uid: String(user.id),
           nickname: user.name,
           email: user.email ?? "",
+          roles: user.roles ?? [],
           avatarUrl: user.profile ?? "",
           createdAt: "",
         };
