@@ -28,7 +28,7 @@ export default function MyPage() {
     }
 
     setLoading(true);
-    setMessage("");
+    setMessageKey("");
 
     try {
       const response = await clientAxios.put("/user/profile", {
