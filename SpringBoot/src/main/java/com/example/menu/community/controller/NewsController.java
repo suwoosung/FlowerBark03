@@ -47,10 +47,11 @@ public class NewsController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "Latest") String sort,
-            @RequestParam(defaultValue = "") String keyword
+            @RequestParam(defaultValue = "") String keyword,
+            @RequestParam(defaultValue = "ko") String lang 
     ) {
         return ResponseEntity.ok(
-                communityService.getList("news", page, size, sort, keyword)
+                communityService.getList("news", page, size, sort, keyword, lang)
         );
     }
 

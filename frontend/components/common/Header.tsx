@@ -11,6 +11,18 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+// ✅ 히라가나 → 가타카나 변환
+const toKatakana = (str: string) =>
+  str.replace(/[\u3041-\u3096]/g, (ch) =>
+    String.fromCharCode(ch.charCodeAt(0) + 0x60)
+  );
+
+// ✅ 가타카나 → 히라가나 변환
+const toHiragana = (str: string) =>
+  str.replace(/[\u30A1-\u30F6]/g, (ch) =>
+    String.fromCharCode(ch.charCodeAt(0) - 0x60)
+  );
+
 export default function Header() {
   const { isLoggedIn, user, logout } = useAuth();
   const router = useRouter();
@@ -26,11 +38,11 @@ export default function Header() {
     );
   };
 
-  // ✅ 페이지 키워드 매핑
   const pageMap: Record<string, string> = {
-    // 헤더 nav
+    // 헤더 nav (한국어)
     "센터소개": "/intro",
     "센터 소개": "/intro",
+    "센터": "/intro",
     "소개": "/intro",
     "사업소개": "/business",
     "사업 소개": "/business",
@@ -38,46 +50,128 @@ export default function Header() {
     "게시판": "/community",
     "이용안내": "/guide",
     "이용 안내": "/guide",
+    "이용": "/guide",
     "안내": "/guide",
 
-    // 서비스
+    // 헤더 nav (가타카나)
+    "センター紹介": "/intro",
+    "センター": "/intro",
+    "紹介": "/intro",
+    "事業紹介": "/business",
+    "事業": "/business",
+    "掲示板": "/community",
+    "利用案内": "/guide",
+    "案内": "/guide",
+
+    // 헤더 nav (히라가나)
+    "せんたーしょうかい": "/intro",
+    "せんたー": "/intro",
+    "しょうかい": "/intro",
+    "じぎょうしょうかい": "/business",
+    "じぎょう": "/business",
+    "けいじばん": "/community",
+    "けいじ": "/community",
+    "りようあんない": "/guide",
+    "りよう": "/guide",
+    "あんない": "/guide",
+
+    // 서비스 (한국어)
     "커뮤니티": "/community",
+    "커뮤": "/community",
     "게시글": "/community",
     "일기": "/diary",
     "AI일기": "/diary",
     "AI 일기": "/diary",
-    "뉴스": "/community?tab=news",      // ✅ 수정
-    "소식": "/community?tab=news",      // ✅ 수정
+    "뉴스": "/community?tab=news",
+    "소식": "/community?tab=news",
     "게임": "/game",
     "미니게임": "/game",
+    "미니": "/game",
     "챗봇": "/counseling",
     "AI챗봇": "/counseling",
     "AI 챗봇": "/counseling",
     "대화": "/counseling",
     "상담": "/counseling",
 
-    // 사용자
+    // 서비스 (가타카나)
+    "コミュニティ": "/community",
+    "コミュ": "/community",
+    "投稿": "/community",
+    "日記": "/diary",
+    "AI日記": "/diary",
+    "ニュース": "/community?tab=news",
+    "お知らせ": "/community?tab=news",
+    "ゲーム": "/game",
+    "ミニゲーム": "/game",
+    "チャットボット": "/counseling",
+    "AIチャット": "/counseling",
+    "相談": "/counseling",
+
+    // 서비스 (히라가나)
+    "こみゅにてぃ": "/community",
+    "こみゅ": "/community",
+    "にっき": "/diary",
+    "にゅーす": "/community?tab=news",
+    "げーむ": "/game",
+    "みにげーむ": "/game",
+    "ちゃっとぼっと": "/counseling",
+    "そうだん": "/counseling",
+
+    // 사용자 (한국어)
     "마이페이지": "/mypage",
+    "마이": "/mypage",
     "내정보": "/mypage",
     "내 정보": "/mypage",
     "로그인": "/login",
     "회원가입": "/signup",
+    "회원": "/signup",
     "관리자": "/admin/dashboard",
+
+    // 사용자 (가타카나)
+    "マイページ": "/mypage",
+    "マイ": "/mypage",
+    "自分の情報": "/mypage",
+    "ログイン": "/login",
+    "会員登録": "/signup",
+    "管理者": "/admin/dashboard",
+
+    // 사용자 (히라가나)
+    "まいぺーじ": "/mypage",
+    "まい": "/mypage",
+    "じぶんのじょうほう": "/mypage",
+    "ろぐいん": "/login",
+    "ろぐ": "/login",
+    "かいいんとうろく": "/signup",
+    "かいいん": "/signup",
+    "かんりしゃ": "/admin/dashboard",
+    "かんり": "/admin/dashboard",
   };
 
   const handleSearch = () => {
     const trimmed = keyword.trim();
-    if (!trimmed) return;
+    if (!trimmed || trimmed.length < 2) return; // ✅ 2글자 미만 무시
 
-    // 페이지 키워드 매칭
-    const matched = Object.entries(pageMap).find(([key]) =>
-      trimmed.includes(key)
-    );
+    const asKatakana = toKatakana(trimmed);
+    const asHiragana = toHiragana(trimmed);
+
+    const matched = Object.entries(pageMap).find(([key]) => {
+      const keyKatakana = toKatakana(key);
+      const keyHiragana = toHiragana(key);
+
+      return (
+        key.includes(trimmed)                    || trimmed.includes(key)                    ||
+        key.includes(asKatakana)                 || asKatakana.includes(key)                 ||
+        key.includes(asHiragana)                 || asHiragana.includes(key)                 ||
+        keyKatakana.includes(trimmed)            || trimmed.includes(keyKatakana)            ||
+        keyHiragana.includes(trimmed)            || trimmed.includes(keyHiragana)            ||
+        keyKatakana.includes(asKatakana)         || asKatakana.includes(keyKatakana)         ||
+        keyHiragana.includes(asHiragana)         || asHiragana.includes(keyHiragana)
+      );
+    });
 
     if (matched) {
       router.push(matched[1]);
     } else {
-      // 통합검색
       router.push(`/search?q=${encodeURIComponent(trimmed)}`);
     }
 
@@ -114,14 +208,14 @@ export default function Header() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-            placeholder="검색어 입력"
+            placeholder={currentLang === "JP" ? "検索語を入力" : "검색어 입력"}
             className="w-[180px] bg-transparent text-sm outline-none"
           />
           <button
             onClick={handleSearch}
             className="ml-2 text-sm font-bold text-blue-500 hover:text-blue-700"
           >
-            검색
+            {currentLang === "JP" ? "検索" : "검색"}
           </button>
         </div>
 
