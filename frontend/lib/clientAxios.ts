@@ -17,7 +17,7 @@ type RetriableRequestConfig = InternalAxiosRequestConfig & {
  * 🔥 추가: 로그인 없이 허용할 API
  */
 const publicApis = ["/translate/cache", "/translate"];
-const publicGetApis = ["/news", "/community"];
+const publicGetApis = ["/news", "/community", "/search"];
 
 /**
  * 🔥 수정: 기존 구조를 유지하되, 전체 URL(http://...)이나 /api 접두사가 붙어 들어와도 정확히 판별하도록 보완

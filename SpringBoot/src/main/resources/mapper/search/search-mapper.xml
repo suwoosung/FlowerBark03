@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.menu.search.model.mapper.SearchMapper">
+
+    <select id="searchAll" resultType="com.example.menu.search.model.dto.SearchDTO">
+        SELECT * FROM (
+            SELECT
+                'COMMUNITY'   AS type,
+                p.POST_ID     AS id,
+                p.TITLE       AS title,
+                p.CONTENT     AS content,
+                p.CREATE_DATE AS createDate,
+                p.USER_NO     AS userNo,
+                u.USER_NAME   AS userName,
+                img.IMG_PATH  AS thumbPath
+            FROM POST p
+            LEFT OUTER JOIN USERS u   ON p.USER_NO = u.USER_NO
+            LEFT OUTER JOIN POST_IMG img ON p.POST_ID = img.POST_ID AND img.IMG_LEVEL = 1
+            WHERE p.TITLE   LIKE '%' || #{keyword} || '%'
+               OR p.CONTENT LIKE '%' || #{keyword} || '%'
+
+            UNION ALL
+
+            SELECT
+                'DIARY'       AS type,
+                d.DIARY_ID    AS id,
+                d.TITLE       AS title,
+                d.CONTENT     AS content,
+                d.CREATE_DATE AS createDate,
+                d.USER_NO     AS userNo,
+                u.USER_NAME   AS userName,
+                NULL          AS thumbPath
+            FROM DIARY d
+            LEFT OUTER JOIN USERS u ON d.USER_NO = u.USER_NO
+            WHERE d.TITLE   LIKE '%' || #{keyword} || '%'
+               OR d.CONTENT LIKE '%' || #{keyword} || '%'
+        )
+        ORDER BY createDate DESC
+    </select>
+
+</mapper>
