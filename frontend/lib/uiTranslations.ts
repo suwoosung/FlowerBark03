@@ -1,6 +1,7 @@
 export type Language = "KR" | "JP";
 
 export const LANG_KEY = "preferred_lang";
+export const LANGUAGE_CHANGE_EVENT = "flowerbark:language-change";
 
 const UI_TRANSLATIONS = {
   siteName: { KR: "꽃멍이", JP: "花モンイ" },

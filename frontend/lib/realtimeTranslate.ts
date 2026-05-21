@@ -3,6 +3,13 @@ import { Language } from "@/lib/uiTranslations";
 
 const getOriginalText = (node: Text) => {
   const parent = node.parentElement;
+  if (
+    parent?.dataset.translationText &&
+    parent.dataset.translationText !== node.textContent
+  ) {
+    return node.textContent ?? "";
+  }
+
   return parent?.dataset.translationOriginal ?? node.textContent ?? "";
 };
 
@@ -17,6 +24,8 @@ export const restoreRealtimeTranslations = (
 
     node.textContent = original;
     delete parent.dataset.translationLang;
+    delete parent.dataset.translationOriginal;
+    delete parent.dataset.translationText;
   });
 };
 
@@ -32,7 +41,12 @@ export const translateRealtimeNodes = async (
   const nodes = collectTranslatableTextNodes(root).filter((node) => {
     const parent = node.parentElement;
     if (!parent) return false;
-    if (parent.dataset.translationLang === targetLang) return false;
+    if (
+      parent.dataset.translationLang === targetLang &&
+      parent.dataset.translationText === node.textContent
+    ) {
+      return false;
+    }
 
     return !!getOriginalText(node).trim();
   });
@@ -57,6 +71,7 @@ export const translateRealtimeNodes = async (
 
     parent.dataset.translationOriginal = getOriginalText(node);
     parent.dataset.translationLang = targetLang;
+    parent.dataset.translationText = translated;
     node.textContent = translated;
   });
 };
