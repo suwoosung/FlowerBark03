@@ -4,40 +4,37 @@ import { translateRealtimeNodes } from "@/lib/realtimeTranslate";
 import { applyFixedTranslations, getSavedLanguage } from "@/lib/uiTranslations";
 import { useEffect } from "react";
 
-export default function TranslateProvider({ children }: { children: React.ReactNode }) {
-
+export default function TranslateProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let cancelled = false;
 
-    const applyTranslations = () => {
-      const saved = getSavedLanguage();
-      applyFixedTranslations(saved);
+    const runTranslation = async () => {
+      if (cancelled) return;
 
-      if (saved !== "JP") return;
+      const lang = getSavedLanguage();
 
-      void translateRealtimeNodes(saved).catch((err) => {
-        console.error("자동 번역 실패:", err);
-      });
+      // 1️⃣ 정적 번역 (data-i18n)
+      applyFixedTranslations(lang);
+
+      // 2️⃣ 실시간 번역 (JP일 때만)
+      if (lang === "JP") {
+        try {
+          await translateRealtimeNodes(lang);
+        } catch (err) {
+          console.error("자동 번역 실패:", err);
+        }
+      }
     };
 
-    const scheduleTranslations = () => {
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(applyTranslations, 300);
-    };
-
-    scheduleTranslations();
-
-    const observer = new MutationObserver(scheduleTranslations);
-    observer.observe(document.body, {
-      attributes: true,
-      characterData: true,
-      childList: true,
-      subtree: true,
-    });
+    // 🔥 핵심: 딱 1번만 실행
+    runTranslation();
 
     return () => {
-      if (timer) clearTimeout(timer);
-      observer.disconnect();
+      cancelled = true;
     };
   }, []);
 
