@@ -89,11 +89,12 @@ export default function MainPage() {
   const [newsList, setNewsList] = useState<NewsPost[]>([]);
 
   // 💡 백엔드 기본 서버 주소
-  const BACKEND_BASE = process.env.NEXT_PUBLIC_BACKEND_URL || "http://192.168.10.33:8081";
+  const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081").replace(/\/+$/, "");
+  const BACKEND_BASE = apiBase.endsWith("/api") ? apiBase.slice(0, -4) : apiBase;
 
   // 💡 로그인 전 미들웨어 차단을 우회하기 위해 백엔드 API 서버로 직접 GET 요청을 보냅니다.
   useEffect(() => {
-    const fetchUrl = `${BACKEND_BASE}/api/news?page=0&size=4&sort=Latest`;
+    const fetchUrl = "/api/news?page=0&size=4&sort=Latest";
 
     fetch(fetchUrl, {
       method: "GET",
@@ -112,7 +113,7 @@ export default function MainPage() {
       .catch((err) => {
         console.error("뉴스 데이터를 가져오는 중 오류가 발생했습니다:", err);
       });
-  }, [BACKEND_BASE]);
+  }, []);
 
   const handlePrev = () => {
     setCurrentBanner((prev) => (prev === 0 ? BANNERS.length - 1 : prev - 1));
