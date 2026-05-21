@@ -2,8 +2,8 @@
 
 import { useAuth } from "@/hook/useAuth";
 import {
-  applyFixedTranslations,
   getSavedLanguage,
+  LANGUAGE_CHANGE_EVENT,
   setSavedLanguage,
   t,
 } from "@/lib/uiTranslations";
@@ -17,16 +17,15 @@ export default function Header() {
   const isAdmin = user?.roles?.includes("ROLE_ADMIN") ?? false;
   const [keyword, setKeyword] = useState("");
   const [currentLang, setCurrentLang] = useState<"KR" | "JP">(getSavedLanguage);
-  const [isTranslating, setIsTranslating] = useState(false);
 
   const translatePage = (targetLang: "KR" | "JP") => {
-    if (isTranslating) return;
-
     setSavedLanguage(targetLang);
     setCurrentLang(targetLang);
 
     // 🔥 여기만 유지 (DOM text i18n)
-    applyFixedTranslations(targetLang);
+    window.dispatchEvent(
+      new CustomEvent(LANGUAGE_CHANGE_EVENT, { detail: { lang: targetLang } })
+    );
   };
 
   const handleSearch = () => {
@@ -84,7 +83,11 @@ export default function Header() {
           <button
             onClick={() => translatePage("KR")}
             disabled={currentLang === "KR"}
-            className="px-4 py-1"
+            className={`px-4 py-1 transition ${
+              currentLang === "KR"
+                ? "bg-pink-400 text-white"
+                : "text-gray-600 hover:bg-pink-50"
+            }`}
           >
             {t("langKorean", currentLang)}
           </button>
@@ -92,7 +95,11 @@ export default function Header() {
           <button
             onClick={() => translatePage("JP")}
             disabled={currentLang === "JP"}
-            className="px-4 py-1 border-l"
+            className={`border-l px-4 py-1 transition ${
+              currentLang === "JP"
+                ? "bg-pink-400 text-white"
+                : "text-gray-600 hover:bg-pink-50"
+            }`}
           >
             {t("langJapanese", currentLang)}
           </button>
