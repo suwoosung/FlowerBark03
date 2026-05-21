@@ -13,14 +13,14 @@ import lombok.NoArgsConstructor;
 public class SearchDTO {
 
     /**
-     * 데이터 출처 구분 (예: "COMMUNITY", "DIARY", "NOTICE" 등)
+     * 데이터 출처 구분 (예: "COMMUNITY", "DIARY" 등)
      */
     private String type;
 
     /**
      * 각 테이블의 기본키 ID (POST_ID, DIARY_ID 등)
      */
-    private int id;
+    private long id; 
 
     /**
      * 검색된 게시글 또는 일기의 제목
@@ -33,7 +33,7 @@ public class SearchDTO {
     private String content;
 
     /**
-     * 작성일자 (오라클 TIMESTAMP / DATE 매핑)
+     * 작성일자
      */
     private LocalDateTime createDate;
 
@@ -43,12 +43,12 @@ public class SearchDTO {
     private Integer userNo;
 
     /**
-     * 작성자 닉네임 (화면 노출용 - 필요 시 사용)
+     * 작성자 닉네임
      */
     private String userName;
 
     /**
-     * 대표 이미지 경로 (ERD 내 POST_IMG 등과 조인 시 활용)
+     * 대표 이미지 경로
      */
     private String thumbPath;
 }

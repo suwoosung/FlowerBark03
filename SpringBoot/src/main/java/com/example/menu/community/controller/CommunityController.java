@@ -38,14 +38,12 @@ public class CommunityController {
             @RequestParam(value = "image", required = false) MultipartFile image,
             Authentication authentication
     ) {
-
         CommunityDto.Request dto = new CommunityDto.Request();
         dto.setTitle(title);
         dto.setContent(content);
         dto.setType("community");
 
         Long userNo = (Long) authentication.getPrincipal();
-
         communityService.create(dto, userNo, image);
 
         return ResponseEntity.status(HttpStatus.CREATED).build();
@@ -57,10 +55,11 @@ public class CommunityController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "Latest") String sort,
-            @RequestParam(defaultValue = "") String keyword
+            @RequestParam(defaultValue = "") String keyword,
+            @RequestParam(defaultValue = "ko") String lang // ✅ 추가
     ) {
         return ResponseEntity.ok(
-                communityService.getList("community", page, size, sort, keyword)
+                communityService.getList("community", page, size, sort, keyword, lang) // ✅ lang 전달
         );
     }
 
@@ -80,7 +79,6 @@ public class CommunityController {
             @RequestParam("content") String content,
             @RequestParam(value = "image", required = false) MultipartFile image
     ) {
-
         CommunityDto.Request dto = new CommunityDto.Request();
         dto.setTitle(title);
         dto.setContent(content);

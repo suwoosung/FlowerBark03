@@ -3,6 +3,7 @@ import clientAxios from "@/lib/clientAxios";
 export type BoardType = "1" | "2";
 export type SortType = "Relevant" | "Latest" | "Top";
 
+// ✅ lang 파라미터 추가
 export interface GetPostListParams {
   page: number;
   size?: number;
@@ -10,7 +11,11 @@ export interface GetPostListParams {
   keyword?: string;
   token?: string;
   type?: BoardType;
+  lang?: string;
 }
+
+// ✅ 일본어 감지 함수
+const isJapanese = (text: string) => /[\u3040-\u30FF]/.test(text);
 
 const getBoardEndpoint = (type: BoardType = "1") =>
   type === "2" ? "/news" : "/community";
@@ -25,6 +30,7 @@ export async function getPostList({
   keyword = "",
   token,
   type = "1",
+  lang,  // ✅ 추가
 }: GetPostListParams) {
   const { data } = await clientAxios.get(getBoardEndpoint(type), {
     params: {
@@ -32,6 +38,7 @@ export async function getPostList({
       size,
       sort,
       ...(keyword ? { keyword } : {}),
+      lang: lang ?? (isJapanese(keyword) ? "jp" : "ko"), // ✅ 일본어 자동 감지
     },
     headers: authHeaders(token),
   });

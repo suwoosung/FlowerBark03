@@ -16,6 +16,9 @@ interface SearchPost {
   thumbPath: string | null;
 }
 
+// ✅ 일본어(히라가나/가타카나) 포함 여부 감지
+const isJapanese = (text: string) => /[\u3040-\u30FF]/.test(text);
+
 export default function SearchResult() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -33,9 +36,12 @@ export default function SearchResult() {
     setLoading(true);
     try {
       const { data } = await clientAxios.get<SearchPost[]>("/search", {
-        params: { keyword },
+        params: {
+          keyword,
+          lang: isJapanese(keyword) ? "jp" : "ko", // ✅ 일본어 자동 감지
+        },
       });
-      setResults(data ?? []); // ← data.content 아님
+      setResults(data ?? []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -64,11 +70,15 @@ export default function SearchResult() {
 
       <div className="max-w-3xl mx-auto w-full py-8 px-4 flex-1">
         {loading ? (
-          <div className="py-20 text-center text-gray-400 text-sm">검색 중...</div>
+          <div className="py-20 text-center text-gray-400 text-sm">
+            {isJapanese(keyword) ? "検索中..." : "검색 중..."}
+          </div>
         ) : results.length === 0 ? (
           <div className="py-20 text-center">
             <p className="text-4xl mb-3">🔍</p>
-            <p className="text-gray-400 text-sm">검색 결과가 없습니다.</p>
+            <p className="text-gray-400 text-sm">
+              {isJapanese(keyword) ? "検索結果がありません。" : "검색 결과가 없습니다."}
+            </p>
           </div>
         ) : (
           <div className="flex flex-col gap-4">
@@ -86,7 +96,9 @@ export default function SearchResult() {
                   ${post.type === "COMMUNITY"
                     ? "bg-blue-100 text-blue-600"
                     : "bg-green-100 text-green-600"}`}>
-                  {post.type === "COMMUNITY" ? "커뮤니티" : "일기"}
+                  {post.type === "COMMUNITY"
+                    ? (isJapanese(keyword) ? "コミュニティ" : "커뮤니티")
+                    : (isJapanese(keyword) ? "日記" : "일기")}
                 </span>
 
                 <p className="font-bold text-gray-800 mb-1">{post.title}</p>
