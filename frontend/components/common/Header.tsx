@@ -21,15 +21,67 @@ export default function Header() {
   const translatePage = (targetLang: "KR" | "JP") => {
     setSavedLanguage(targetLang);
     setCurrentLang(targetLang);
-
-    // 🔥 여기만 유지 (DOM text i18n)
     window.dispatchEvent(
       new CustomEvent(LANGUAGE_CHANGE_EVENT, { detail: { lang: targetLang } })
     );
   };
 
+  // ✅ 페이지 키워드 매핑
+  const pageMap: Record<string, string> = {
+    // 헤더 nav
+    "센터소개": "/intro",
+    "센터 소개": "/intro",
+    "소개": "/intro",
+    "사업소개": "/business",
+    "사업 소개": "/business",
+    "사업": "/business",
+    "게시판": "/community",
+    "이용안내": "/guide",
+    "이용 안내": "/guide",
+    "안내": "/guide",
+
+    // 서비스
+    "커뮤니티": "/community",
+    "게시글": "/community",
+    "일기": "/diary",
+    "AI일기": "/diary",
+    "AI 일기": "/diary",
+    "뉴스": "/community?tab=news",      // ✅ 수정
+    "소식": "/community?tab=news",      // ✅ 수정
+    "게임": "/game",
+    "미니게임": "/game",
+    "챗봇": "/counseling",
+    "AI챗봇": "/counseling",
+    "AI 챗봇": "/counseling",
+    "대화": "/counseling",
+    "상담": "/counseling",
+
+    // 사용자
+    "마이페이지": "/mypage",
+    "내정보": "/mypage",
+    "내 정보": "/mypage",
+    "로그인": "/login",
+    "회원가입": "/signup",
+    "관리자": "/admin/dashboard",
+  };
+
   const handleSearch = () => {
-    if (keyword.trim()) router.push(`/search?q=${keyword}`);
+    const trimmed = keyword.trim();
+    if (!trimmed) return;
+
+    // 페이지 키워드 매칭
+    const matched = Object.entries(pageMap).find(([key]) =>
+      trimmed.includes(key)
+    );
+
+    if (matched) {
+      router.push(matched[1]);
+    } else {
+      // 통합검색
+      router.push(`/search?q=${encodeURIComponent(trimmed)}`);
+    }
+
+    setKeyword("");
   };
 
   return (
@@ -57,9 +109,7 @@ export default function Header() {
       <div className="flex items-center gap-5 pr-6">
 
         {/* SEARCH */}
-        {/* SEARCH */}
         <div className="flex items-center rounded-full border border-gray-300 bg-white px-3 py-1">
-
           <input
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
@@ -67,17 +117,14 @@ export default function Header() {
             placeholder="검색어 입력"
             className="w-[180px] bg-transparent text-sm outline-none"
           />
-
-          {/* 🔥 검색 버튼 추가 */}
           <button
             onClick={handleSearch}
             className="ml-2 text-sm font-bold text-blue-500 hover:text-blue-700"
           >
             검색
           </button>
-
         </div>
-        
+
         {/* LANGUAGE */}
         <div className="flex overflow-hidden rounded-full border border-gray-300 bg-white text-sm font-bold">
           <button
@@ -91,7 +138,6 @@ export default function Header() {
           >
             {t("langKorean", currentLang)}
           </button>
-
           <button
             onClick={() => translatePage("JP")}
             disabled={currentLang === "JP"}
@@ -124,7 +170,6 @@ export default function Header() {
                 <strong>{user?.nickname ?? user?.email ?? t("defaultUser", currentLang)}</strong>
                 {currentLang === "JP" ? "さん" : "님"}
               </button>
-
               <button onClick={logout}>
                 {t("logout", currentLang)}
               </button>

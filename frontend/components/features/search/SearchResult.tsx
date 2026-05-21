@@ -7,11 +7,13 @@ import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
 
 interface SearchPost {
-  postId: number;
+  type: "COMMUNITY" | "DIARY";
+  id: number;
   title: string;
   content: string;
-  username: string;
-  createdAt: string;
+  userName: string;
+  createDate: string;
+  thumbPath: string | null;
 }
 
 export default function SearchResult() {
@@ -30,14 +32,22 @@ export default function SearchResult() {
   const fetchResults = async () => {
     setLoading(true);
     try {
-      const { data } = await clientAxios.get("/search", {
+      const { data } = await clientAxios.get<SearchPost[]>("/search", {
         params: { keyword },
       });
-      setResults(data.content ?? []);
+      setResults(data ?? []); // ← data.content 아님
     } catch (err) {
       console.error(err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleClick = (post: SearchPost) => {
+    if (post.type === "COMMUNITY") {
+      router.push(`/community/${post.id}`);
+    } else {
+      router.push(`/diary/${post.id}`);
     }
   };
 
@@ -67,16 +77,24 @@ export default function SearchResult() {
             </p>
             {results.map((post) => (
               <div
-                key={post.postId}
-                onClick={() => router.push(`/community/${post.postId}`)}
+                key={`${post.type}-${post.id}`}
+                onClick={() => handleClick(post)}
                 className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition cursor-pointer p-5"
               >
+                {/* 타입 뱃지 */}
+                <span className={`mb-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold
+                  ${post.type === "COMMUNITY"
+                    ? "bg-blue-100 text-blue-600"
+                    : "bg-green-100 text-green-600"}`}>
+                  {post.type === "COMMUNITY" ? "커뮤니티" : "일기"}
+                </span>
+
                 <p className="font-bold text-gray-800 mb-1">{post.title}</p>
                 <p className="text-sm text-gray-500 line-clamp-2 mb-3">{post.content}</p>
                 <div className="flex items-center gap-2 text-xs text-gray-400">
-                  <span>{post.username}</span>
+                  <span>{post.userName}</span>
                   <span>·</span>
-                  <span>{post.createdAt?.slice(0, 10)}</span>
+                  <span>{post.createDate?.slice(0, 10)}</span>
                 </div>
               </div>
             ))}
