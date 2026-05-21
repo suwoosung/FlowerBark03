@@ -95,6 +95,7 @@ clientAxios.interceptors.response.use(
 
     if (error.response) {
       const status = error.response.status;
+      const isLoginRequest = requestUrl.includes("/auth/login");
 
       /**
        * 🔥 추가 핵심: public API는 401/403도 성공처럼 처리 (기존 구조 완전 유지)
@@ -107,6 +108,14 @@ clientAxios.interceptors.response.use(
           headers: {},
           config: originalRequest!,
         } as AxiosResponse<null>);
+      }
+
+      if (isLoginRequest && status === 401) {
+        return Promise.reject(new Error("아이디 또는 비밀번호가 일치하지 않습니다."));
+      }
+
+      if (isLoginRequest && status === 404) {
+        return Promise.reject(new Error("존재하지 않는 아이디입니다."));
       }
 
       const message =

@@ -43,10 +43,12 @@ public class JWTAutenticationFilter extends OncePerRequestFilter {
 
 		// 1) 🔥 추가: 현재 들어온 요청 주소(URI) 확인
 		String requestURI = request.getRequestURI();
+		String servletPath = request.getServletPath();
+		String method = request.getMethod();
 
 		// 2) 🔥 추가: 이미지 업로드 경로는 토큰 검증을 생략하고 바로 다음 필터로 프리패스!
-		if (requestURI.startsWith("/uploads") || requestURI.startsWith("/api/uploads")) {
-			log.debug("정적 이미지 요청 검증 통과(Bypass): {}", requestURI);
+		if (isJwtBypassPath(requestURI, servletPath, method)) {
+			log.debug("JWT 검증 통과(Bypass): {}", requestURI);
 			filterChain.doFilter(request, response);
 			return; // 밑에 있는 쿠키 검사나 토큰 파싱 로직을 타지 않고 여기서 끝냅니다.
 		}
@@ -112,5 +114,43 @@ public class JWTAutenticationFilter extends OncePerRequestFilter {
 		}
 
 		filterChain.doFilter(request, response);
+	}
+
+	private boolean isJwtBypassPath(String requestURI, String servletPath, String method) {
+		return matchesAny(requestURI, servletPath,
+				"/uploads",
+				"/api/uploads",
+				"/auth/login",
+				"/api/auth/login",
+				"/auth/signup",
+				"/api/auth/signup",
+				"/auth/logout",
+				"/api/auth/logout",
+				"/auth/refresh",
+				"/api/auth/refresh",
+				"/oauth2",
+				"/api/oauth2",
+				"/login",
+				"/api/login",
+				"/error",
+				"/api/error",
+				"/translate",
+				"/api/translate")
+				|| ("GET".equalsIgnoreCase(method)
+						&& matchesAny(requestURI, servletPath,
+								"/news",
+								"/api/news",
+								"/community",
+								"/api/community"));
+	}
+
+	private boolean matchesAny(String requestURI, String servletPath, String... prefixes) {
+		for (String prefix : prefixes) {
+			if (requestURI.startsWith(prefix) || servletPath.startsWith(prefix)) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 }

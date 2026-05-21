@@ -13,6 +13,7 @@ const UI_TRANSLATIONS = {
   langJapanese: { KR: "日本語", JP: "日本語" },
   translating: { KR: "번역 중...", JP: "翻訳中..." },
   defaultUser: { KR: "사용자", JP: "ユーザー" },
+  adminMenu: { KR: "관리자", JP: "管理者" },
   logout: { KR: "로그아웃", JP: "ログアウト" },
   login: { KR: "로그인", JP: "ログイン" },
   terms: { KR: "이용약관", JP: "利用規約" },
@@ -245,6 +246,35 @@ const UI_TRANSLATIONS = {
     KR: "정말 탈퇴하시겠습니까?",
     JP: "本当に退会しますか？",
   },
+  breadcrumbPassword: {
+    KR: "마이페이지 > 비밀번호 변경",
+    JP: "マイページ > パスワード変更",
+  },
+  currentPassword: { KR: "현재 비밀번호", JP: "現在のパスワード" },
+  newPassword: { KR: "새 비밀번호", JP: "新しいパスワード" },
+  newPasswordCheck: { KR: "새 비밀번호 확인", JP: "新しいパスワード確認" },
+  passwordAllRequired: {
+    KR: "모든 항목을 입력해 주세요.",
+    JP: "すべての項目を入力してください。",
+  },
+  passwordMismatch: {
+    KR: "새 비밀번호가 일치하지 않습니다.",
+    JP: "新しいパスワードが一致しません。",
+  },
+  passwordTooShort: {
+    KR: "비밀번호는 최소 4자 이상이어야 합니다.",
+    JP: "パスワードは4文字以上で入力してください。",
+  },
+  passwordChanged: {
+    KR: "비밀번호가 변경되었습니다.",
+    JP: "パスワードが変更されました。",
+  },
+  passwordChangeError: {
+    KR: "비밀번호 변경 중 오류가 발생했습니다.",
+    JP: "パスワード変更中にエラーが発生しました。",
+  },
+  changing: { KR: "변경 중...", JP: "変更中..." },
+  back: { KR: "돌아가기", JP: "戻る" },
 } as const;
 
 type TranslationKey = keyof typeof UI_TRANSLATIONS;

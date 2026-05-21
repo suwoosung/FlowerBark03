@@ -14,6 +14,7 @@ import { useState } from "react";
 export default function Header() {
   const { isLoggedIn, user, logout } = useAuth();
   const router = useRouter();
+  const isAdmin = user?.roles?.includes("ROLE_ADMIN") ?? false;
   const [keyword, setKeyword] = useState("");
   const [currentLang, setCurrentLang] = useState<"KR" | "JP">(getSavedLanguage);
   const [isTranslating, setIsTranslating] = useState(false);
@@ -101,10 +102,19 @@ export default function Header() {
         <div className="flex items-center gap-3">
           {isLoggedIn ? (
             <>
-              <button onClick={() => router.push("/mypage")}>
-                <strong>
-                  {user?.nickname ?? user?.email ?? t("defaultUser", currentLang)}
-                </strong>
+              {isAdmin && (
+                <button
+                  onClick={() => router.push("/admin/dashboard")}
+                  className="border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-600 transition hover:bg-blue-100"
+                >
+                  {t("adminMenu", currentLang)}
+                </button>
+              )}
+              <button
+                onClick={() => router.push("/mypage")}
+                className="text-sm text-black font-semibold hover:text-blue-600 transition"
+              >
+                <strong>{user?.nickname ?? user?.email ?? t("defaultUser", currentLang)}</strong>
                 {currentLang === "JP" ? "さん" : "님"}
               </button>
 
