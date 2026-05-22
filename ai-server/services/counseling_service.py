@@ -3,6 +3,8 @@ from openai import OpenAI
 
 from utils.prompt_builder import build_system_prompt
 from services.rag_service import search_memories
+from services.summary_service import create_memory_summary
+from services.rag_service import save_memory
 
 load_dotenv()
 
@@ -39,5 +41,19 @@ def generate_counseling_answer(
         messages=messages,
         temperature=0.3,
     )
+    answer = response.choices[0].message.content
 
-    return response.choices[0].message.content
+    if user_no is not None:
+        memory_summary = create_memory_summary(
+            recent_messages=recent_messages,
+            current_user_message=message,
+            ai_answer=answer,
+        )
+
+        save_memory(
+            user_no=user_no,
+            session_id=0,
+            text=memory_summary,
+        )
+
+    return answer

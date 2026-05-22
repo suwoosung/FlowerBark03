@@ -14,6 +14,8 @@ def save_memory(
     session_id: int,
     text: str,
 ):
+    print("[SAVE MEMORY]")
+    print(text)
 
     embedding = create_embedding(text)
 
@@ -50,5 +52,11 @@ def search_memories(
             "user_no": user_no
         },
     )
+
+    print("[SEARCH QUERY]")
+    print(query)
+
+    print("[SEARCH RESULTS]")
+    print(results["documents"][0])
 
     return results["documents"][0]
