@@ -28,6 +28,7 @@ class ChatMessage(BaseModel):
 
 class ChatRequest(BaseModel):
     message: str
+    user_no: int | None = None
     recent_messages: list[ChatMessage] = []
 
 
@@ -43,6 +44,7 @@ def root():
 @app.post("/chat", response_model=ChatResponse)
 def chat(req: ChatRequest):
     
+    print("user_no:", req.user_no)
     print("==== recent_messages ====")
     print(req.recent_messages)
 
@@ -57,6 +59,7 @@ def chat(req: ChatRequest):
     answer = generate_counseling_answer(
         message=req.message,
         recent_messages=recent_messages,
+        user_no=req.user_no,
     )
 
     return ChatResponse(answer=answer)

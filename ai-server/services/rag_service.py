@@ -1,0 +1,54 @@
+import uuid
+
+from services.embedding_service import (
+    create_embedding
+)
+
+from vectorstore.chroma_client import (
+    memory_collection
+)
+
+
+def save_memory(
+    user_no: int,
+    session_id: int,
+    text: str,
+):
+
+    embedding = create_embedding(text)
+
+    memory_collection.add(
+        ids=[str(uuid.uuid4())],
+
+        documents=[text],
+
+        embeddings=[embedding],
+
+        metadatas=[
+            {
+                "user_no": user_no,
+                "session_id": session_id,
+            }
+        ],
+    )
+
+
+def search_memories(
+    user_no: int,
+    query: str,
+    limit: int = 3,
+) -> list[str]:
+
+    query_embedding = create_embedding(query)
+
+    results = memory_collection.query(
+        query_embeddings=[query_embedding],
+
+        n_results=limit,
+
+        where={
+            "user_no": user_no
+        },
+    )
+
+    return results["documents"][0]

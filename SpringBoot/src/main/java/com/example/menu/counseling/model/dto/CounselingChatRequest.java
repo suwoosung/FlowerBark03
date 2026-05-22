@@ -10,6 +10,8 @@ import lombok.Data;
 public class CounselingChatRequest {
 
     private Long sessionId;
+    
+    private Long userNo;
 
     private String message;
 
