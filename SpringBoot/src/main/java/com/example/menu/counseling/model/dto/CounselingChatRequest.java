@@ -10,6 +10,9 @@ import lombok.Data;
 public class CounselingChatRequest {
 
     private Long sessionId;
+    
+    @JsonProperty("user_no")
+    private Long userNo;
 
     private String message;
 

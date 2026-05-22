@@ -1,21 +1,32 @@
 from dotenv import load_dotenv
 from openai import OpenAI
+
 from utils.prompt_builder import build_system_prompt
+from services.rag_service import search_memories
+from services.summary_service import create_memory_summary
+from services.rag_service import save_memory
 
 load_dotenv()
 
 client = OpenAI()
 
+
 def generate_counseling_answer(
     message: str,
     recent_messages: list[dict] | None = None,
-    memories: list[str] | None = None,
+    user_no: int | None = None,
 ) -> str:
     if recent_messages is None:
         recent_messages = []
 
-    if memories is None:
-        memories = []
+    memories = []
+
+    if user_no is not None:
+        memories = search_memories(
+            user_no=user_no,
+            query=message,
+            limit=3,
+        )
 
     system_prompt = build_system_prompt(memories)
 
@@ -28,7 +39,21 @@ def generate_counseling_answer(
     response = client.chat.completions.create(
         model="gpt-4.1-mini",
         messages=messages,
-        temperature=0.6,
+        temperature=0.3,
     )
+    answer = response.choices[0].message.content
 
-    return response.choices[0].message.content
+    if user_no is not None:
+        memory_summary = create_memory_summary(
+            recent_messages=recent_messages,
+            current_user_message=message,
+            ai_answer=answer,
+        )
+
+        save_memory(
+            user_no=user_no,
+            session_id=0,
+            text=memory_summary,
+        )
+
+    return answer
