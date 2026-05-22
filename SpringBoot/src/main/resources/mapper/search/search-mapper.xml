@@ -130,24 +130,22 @@
         ORDER BY createDate DESC
     </select>
 
-    <!-- 번역 캐시 저장 -->
+    <!-- 번역 캐시 저장 — 중복 시 번역문 갱신 -->
     <insert id="insertTranslationCache">
-        INSERT INTO TRANSLATION_CACHE
-        (
-            ID,
-            TYPE,
-            ORIGINAL,
-            TRANSLATED,
-            TARGET_LANG
+        MERGE INTO TRANSLATION_CACHE t
+        USING DUAL
+        ON (
+            t.ID          = #{postId}
+            AND t.TYPE        = #{type}
+            AND t.TARGET_LANG = #{targetLang}
         )
-        VALUES
-        (
-            #{postId},
-            #{type},
-            #{original},
-            #{translated},
-            #{targetLang}
-        )
+        WHEN NOT MATCHED THEN
+            INSERT (ID, TYPE, ORIGINAL, TRANSLATED, TARGET_LANG)
+            VALUES (#{postId}, #{type}, #{original}, #{translated}, #{targetLang})
+        WHEN MATCHED THEN
+            UPDATE SET
+                t.ORIGINAL   = #{original},
+                t.TRANSLATED = #{translated}
     </insert>
 
 </mapper>
