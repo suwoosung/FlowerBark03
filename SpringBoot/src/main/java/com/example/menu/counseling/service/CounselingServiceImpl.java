@@ -44,9 +44,12 @@ public class CounselingServiceImpl implements CounselingService {
 		
 		counselingMapper.insertChatMsg(userMessage);
 		
+		// 새로 생성된 sessionId를 request에도 반영
+		request.setSessionId(sessionId);
+
 		// FastAPI 호출
 		CounselingChatResponse response = 
-				aiChatClient.chat(request.getMessage());
+		        aiChatClient.chat(request);
 		
 		// AI 메시지 저장
 		CounselingMessage aiMessage = new CounselingMessage();

@@ -36,8 +36,17 @@ export default function ChatBot() {
     setLoading(true);
 
     try {
+      const recentMessages = messages
+      .filter((msg) => msg.id !== 0)
+      .slice(-10)
+      .map((msg) => ({
+        role: msg.role === "ai" ? "assistant" : "user",
+        content: msg.content,
+      }));
+
       const { data } = await clientAxios.post("/counseling/chat", {
         message: text,
+        recent_messages: recentMessages,
       });
 
       const aiMsg: Message = {
@@ -46,6 +55,7 @@ export default function ChatBot() {
         content: data.reply ?? data.answer ?? "응답을 받을 수 없습니다.",
         createdAt: new Date().toISOString(),
       };
+
       setMessages((prev) => [...prev, aiMsg]);
     } catch (err) {
       console.error("챗봇 오류", err);

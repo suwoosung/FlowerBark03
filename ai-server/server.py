@@ -18,12 +18,17 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-
 )
+
+
+class ChatMessage(BaseModel):
+    role: str
+    content: str
 
 
 class ChatRequest(BaseModel):
     message: str
+    recent_messages: list[ChatMessage] = []
 
 
 class ChatResponse(BaseModel):
@@ -37,5 +42,21 @@ def root():
 
 @app.post("/chat", response_model=ChatResponse)
 def chat(req: ChatRequest):
-    answer = generate_counseling_answer(req.message)
+    
+    print("==== recent_messages ====")
+    print(req.recent_messages)
+
+    recent_messages = [
+        {
+            "role": msg.role,
+            "content": msg.content,
+        }
+        for msg in req.recent_messages
+    ]
+
+    answer = generate_counseling_answer(
+        message=req.message,
+        recent_messages=recent_messages,
+    )
+
     return ChatResponse(answer=answer)
