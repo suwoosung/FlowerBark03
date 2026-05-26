@@ -46,6 +46,7 @@ public class CounselingServiceImpl implements CounselingService {
 		
 		// 새로 생성된 sessionId를 request에도 반영
 		request.setSessionId(sessionId);
+		request.setUserNo(userNo);
 
 		// FastAPI 호출
 		CounselingChatResponse response = 
