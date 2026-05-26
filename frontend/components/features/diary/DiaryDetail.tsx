@@ -1,128 +1,190 @@
+// @/components/DiaryDetail.tsx
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import Header from "@/components/common/Header";
+import Footer from "@/components/common/Footer";
 import clientAxios from "@/lib/clientAxios";
 import { Diary } from "@/types/diary";
 
 interface DiaryDetailProps {
   diaryId: string;
+  locale: "ko" | "ja"; 
 }
 
-export default function DiaryDetail({ diaryId }: DiaryDetailProps) {
+const WEATHER_EMOJI: Record<string, string> = {
+  sunny: "☀️", cloudy: "☁️", rainy: "🌧️", snowy: "❄️", windy: "🌬️",
+};
+
+const MOOD_EMOJI: Record<string, string> = {
+  happy: "😊", sad: "😢", angry: "😠", excited: "🥳", tired: "😴", anxious: "😰",
+};
+
+const WEATHER_LABEL: Record<"ko" | "ja", Record<string, string>> = {
+  ko: { sunny: "맑음", cloudy: "흐림", rainy: "비", snowy: "눈", windy: "바람" },
+  ja: { sunny: "晴れ", cloudy: "曇り", rainy: "雨", snowy: "雪", windy: "風" },
+};
+
+const MOOD_LABEL: Record<"ko" | "ja", Record<string, string>> = {
+  ko: { happy: "행복", sad: "슬픔", angry: "화남", excited: "신남", tired: "피곤", anxious: "불안" },
+  ja: { happy: "幸せ", sad: "悲しみ", angry: "怒り", excited: "ワクワク", tired: "疲労", anxious: "不安" },
+};
+
+export default function DiaryDetail({ diaryId, locale }: DiaryDetailProps) {
   const router = useRouter();
   const [diary, setDiary] = useState<Diary | null>(null);
   const [loading, setLoading] = useState(true);
-  const [deleting, setDeleting] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // 일기 상세 데이터 가져오기
   const fetchDiary = useCallback(async () => {
     setLoading(true);
     setError("");
-
     try {
       const { data } = await clientAxios.get<Diary>(`/diaries/${diaryId}`);
       setDiary(data);
     } catch (err) {
       console.error("일기 상세 조회 실패", err);
-      setError("일기를 불러오지 못했습니다.");
+      setError(locale === "ja" ? "日記의 読み込みに失敗しました。" : "일기를 불러오지 못했습니다.");
     } finally {
       setLoading(false);
     }
-  }, [diaryId]);
+  }, [diaryId, locale]);
 
   useEffect(() => {
     void fetchDiary();
   }, [fetchDiary]);
 
+  // 일기 삭제 로직
   const handleDelete = async () => {
-    if (!window.confirm("이 일기를 삭제할까요?")) {
-      return;
-    }
+    const confirmMessage = locale === "ja" 
+      ? " 정말로 이 日記를 削除하시겠습니까?" 
+      : "정말로 이 일기를 삭제하시겠습니까?";
+    
+    if (!window.confirm(confirmMessage)) return;
 
-    setDeleting(true);
-
+    setDeleteLoading(true);
     try {
       await clientAxios.delete(`/diaries/${diaryId}`);
-      router.push("/diary");
+      router.push("/diary"); // 삭제 후 목록으로 이동
       router.refresh();
     } catch (err) {
       console.error("일기 삭제 실패", err);
-      setError("일기 삭제에 실패했습니다.");
+      alert(locale === "ja" ? "削除에 失敗했습니다." : "삭제에 실패했습니다.");
     } finally {
-      setDeleting(false);
+      setDeleteLoading(false);
     }
   };
 
   if (loading) {
-    return <div className="py-20 text-center text-sm text-gray-500" data-i18n="loading">불러오는 중...</div>;
+    return (
+      <div className="flex min-h-screen flex-col bg-[#fdfaf5]">
+        <Header />
+        <div className="py-20 text-center text-sm text-gray-500 flex-1">Loading...</div>
+        <Footer />
+      </div>
+    );
   }
 
   if (error || !diary) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-10">
-        <div className="rounded-lg border border-red-100 bg-white p-8 text-center">
-          <p className="text-sm text-red-500">{error || "일기를 찾을 수 없습니다."}</p>
-          <button
-            type="button"
-            onClick={() => router.push("/diary")}
-            className="mt-5 rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
-          >
-            <span data-i18n="listBack">목록으로</span>
-          </button>
-        </div>
+      <div className="flex min-h-screen flex-col bg-[#fdfaf5]">
+        <Header />
+        <div className="text-center py-20 text-red-500 flex-1">{error || "Not Found"}</div>
+        <Footer />
       </div>
     );
   }
 
   return (
-    <article className="mx-auto flex w-full max-w-3xl flex-col px-4 py-8">
-      <div className="mb-5 flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => router.push("/diary")}
-          className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
-        >
-          <ArrowLeft size={16} />
-          <span data-i18n="list">목록</span>
-        </button>
+    <div className="flex min-h-screen flex-col bg-[#fdfaf5]">
+      <Header />
 
-        <div className="flex items-center gap-2">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-8">
+        
+        {/* 상단 네비게이션 및 컨트롤 버튼 영역 */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          {/* 목록으로 이동 버튼 */}
           <button
             type="button"
-            onClick={() => router.push(`/diary/edit/${diary.diaryId}`)}
-            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
+            onClick={() => router.push("/diary")}
+            className="inline-flex items-center gap-2 text-sm font-medium text-gray-600 transition hover:text-gray-900"
           >
-            <Pencil size={16} />
-            <span data-i18n="edit">수정</span>
+            <ArrowLeft size={18} />
+            <span data-realtime-translate>목록으로</span>
           </button>
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={deleting}
-            className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
-          >
-            <Trash2 size={16} />
-            <span data-i18n={deleting ? "deleteInProgress" : "delete"}>
-              {deleting ? "삭제 중" : "삭제"}
-            </span>
-          </button>
-        </div>
-      </div>
 
-      <div className="rounded-lg border border-gray-100 bg-white p-6 shadow-sm">
-        <p className="text-sm text-gray-400">{diary.createdAt}</p>
-        <h1 className="mt-3 text-2xl font-bold leading-tight text-gray-900" data-realtime-translate>{diary.title}</h1>
-        <div className="mt-6 whitespace-pre-wrap break-words text-base leading-8 text-gray-700" data-realtime-translate>
-          {diary.content}
+          {/* 수정 및 삭제 버튼 묶음 */}
+          <div className="flex items-center gap-2">
+            {/* 수정 버튼 */}
+            <button
+              type="button"
+              onClick={() => router.push(`/diary/edit/${diaryId}`)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
+            >
+              <Pencil size={15} />
+              <span data-realtime-translate>수정</span>
+            </button>
+
+            {/* 삭제 버튼 */}
+            <button
+              type="button"
+              disabled={deleteLoading}
+              onClick={handleDelete}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-100 disabled:opacity-50"
+            >
+              <Trash2 size={15} />
+              <span data-realtime-translate>삭제</span>
+            </button>
+          </div>
         </div>
-        {diary.updatedAt && diary.updatedAt !== diary.createdAt && (
-          <p className="mt-8 border-t border-gray-100 pt-4 text-xs text-gray-400">
-            <span data-i18n="updatedAt">마지막 수정:</span> {diary.updatedAt}
-          </p>
-        )}
-      </div>
-    </article>
+
+        {/* 일기 본문 카드 구조 */}
+        <div className="rounded-lg border border-gray-100 bg-white p-6 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-gray-400">{diary.createdAt.slice(0, 10)}</p>
+            <div className="flex items-center gap-2">
+              
+              {/* ✅ 날씨 이모티콘 칩 */}
+              {diary.weather && (
+                <span className="flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-sm text-blue-600">
+                  <span translate="no" className="select-none">
+                    {WEATHER_EMOJI[diary.weather] ?? "🌤️"}
+                  </span>
+                  <span className="text-xs font-medium" data-realtime-translate>
+                    {WEATHER_LABEL[locale]?.[diary.weather] ?? diary.weather}
+                  </span>
+                </span>
+              )}
+
+              {/* ✅ 기분 이모티콘 칩 */}
+              {diary.mood && (
+                <span className="flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 text-sm text-green-600">
+                  <span translate="no" className="select-none">
+                    {MOOD_EMOJI[diary.mood] ?? "😐"}
+                  </span>
+                  <span className="text-xs font-medium" data-realtime-translate>
+                    {MOOD_LABEL[locale]?.[diary.mood] ?? diary.mood}
+                  </span>
+                </span>
+              )}
+
+            </div>
+          </div>
+
+          <h1 className="mt-3 text-2xl font-bold leading-tight text-gray-900" data-realtime-translate>
+            {diary.title}
+          </h1>
+          <div className="mt-6 whitespace-pre-wrap break-words text-base leading-8 text-gray-700" data-realtime-translate>
+            {diary.content}
+          </div>
+        </div>
+      </main>
+
+      <Footer />
+    </div>
   );
 }

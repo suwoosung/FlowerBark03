@@ -14,17 +14,31 @@ public class TranslateService {
 
     private final TranslateDao translateDao;
 
-    public String getCache(String original, String targetLang) {
-        Map<String, Object> result = translateDao.getCache(original, targetLang);
-        return result != null ? (String) result.get("TRANSLATED") : null;
+    // 캐시 조회
+    public String getCache(String original,
+                           String targetLang,
+                           String type,
+                           Long postId) {
+
+        Map<String, Object> result =
+                translateDao.getCache(original, targetLang, type, postId);
+
+        return result != null
+                ? (String) result.get("TRANSLATED")
+                : null;
     }
 
-    public void saveCache(String original, String translated, String targetLang) {
+    // 캐시 저장
+    public void saveCache(String original,
+                          String translated,
+                          String targetLang,
+                          String type,
+                          Long postId) {
+
         try {
-            translateDao.saveCache(original, translated, targetLang);
+            translateDao.saveCache(original, translated, targetLang, type, postId);
         } catch (Exception e) {
-            // 중복 저장 무시
+            // 중복/경쟁 저장은 무시 (캐시니까 허용)
         }
     }
 }
-

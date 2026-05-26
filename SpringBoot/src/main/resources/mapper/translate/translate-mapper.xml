@@ -4,28 +4,47 @@
 
 <mapper namespace="translate">
 
-  <!-- 캐시 조회 -->
-  <select id="getCache" resultType="map">
-    SELECT translated
-    FROM translation_cache
-    WHERE original = #{original}
-    AND target_lang = #{targetLang}
-  </select>
+    <select id="getCache" resultType="map">
+        SELECT TRANSLATED
+        FROM TRANSLATION_CACHE
+        WHERE ORIGINAL = #{original}
+          AND TARGET_LANG = #{targetLang}
+          AND TYPE = UPPER(#{type})
+          AND (
+                (POST_ID = #{postId})
+                OR (POST_ID IS NULL AND #{postId} IS NULL)
+          )
+    </select>
 
-  <!-- 캐시 저장 (핵심 수정) -->
-  <insert id="saveCache">
-    INSERT INTO translation_cache (
-      id,
-      original,
-      translated,
-      target_lang
-    )
-    VALUES (
-      translation_cache_seq.NEXTVAL,
-      #{original},
-      #{translated},
-      #{targetLang}
-    )
-  </insert>
+    <insert id="saveCache">
+        MERGE INTO TRANSLATION_CACHE t
+        USING DUAL
+        ON (
+            DECODE(t.POST_ID, #{postId}, 1, 0) = 1
+            AND t.TYPE = UPPER(#{type})
+            AND t.TARGET_LANG = #{targetLang}
+        )
+        WHEN MATCHED THEN
+            UPDATE SET
+                t.ORIGINAL = #{original},
+                t.TRANSLATED = #{translated}
+        WHEN NOT MATCHED THEN
+            INSERT (
+                ID,
+                POST_ID,
+                TYPE,
+                ORIGINAL,
+                TRANSLATED,
+                TARGET_LANG
+            )
+            VALUES (
+                TRANSLATION_CACHE_SEQ.NEXTVAL,
+                #{postId},
+                UPPER(#{type}),
+                #{original},
+                #{translated},
+                #{targetLang}
+            )
+    </insert>
 
 </mapper>

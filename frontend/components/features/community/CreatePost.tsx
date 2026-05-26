@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSelector } from "react-redux";
 import Header from "@/components/common/Header";
@@ -11,7 +11,9 @@ import { RootState } from "@/store/store";
 export default function CreatePost() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { isLoggedIn } = useSelector((state: RootState) => state.auth);
+
+  const { isLoggedIn, user } = useSelector((state: RootState) => state.auth); // ✅ token 제거
+
   const type: BoardType = searchParams.get("type") === "2" ? "2" : "1";
 
   const [title, setTitle] = useState("");
@@ -19,6 +21,21 @@ export default function CreatePost() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const isAdmin = user?.roleId === 2;
+
+  useEffect(() => {
+    if (!isLoggedIn) {
+      alert("로그인이 필요한 서비스입니다. 로그인 페이지로 이동합니다.");
+      router.push("/login");
+      return;
+    }
+
+    if (type === "2" && !isAdmin) {
+      alert("뉴스 게시글은 관리자만 작성할 수 있습니다.");
+      router.push("/community?type=2");
+    }
+  }, [isLoggedIn, isAdmin, type, router]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0] ?? null;
@@ -28,9 +45,15 @@ export default function CreatePost() {
 
   const handleSubmit = async () => {
     if (loading) return;
+
     if (!isLoggedIn) {
-      alert("로그인이 필요합니다.");
+      alert("로그인 세션이 없거나 만료되었습니다.");
       router.push("/login");
+      return;
+    }
+
+    if (type === "2" && !isAdmin) {
+      alert("뉴스 게시판은 관리자만 작성할 수 있습니다.");
       return;
     }
 
@@ -48,7 +71,7 @@ export default function CreatePost() {
       formData.append("type", type === "2" ? "news" : "community");
       if (file) formData.append("image", file);
 
-      await createPost(formData, undefined, type);
+      await createPost(formData, type); // ✅ token 제거
 
       alert("등록되었습니다.");
       router.push(`/community?type=${type}`);
@@ -59,6 +82,8 @@ export default function CreatePost() {
       setLoading(false);
     }
   };
+
+  if (!isLoggedIn || (type === "2" && !isAdmin)) return null;
 
   return (
     <div className="flex min-h-screen flex-col bg-[#fdfaf5]">
@@ -94,15 +119,20 @@ export default function CreatePost() {
             <input type="file" accept="image/*" onChange={handleFileChange} />
             {preview && (
               <div className="mt-3 relative">
-                <img src={preview} className="w-full rounded-xl" alt="미리보기" />
+                <img
+                  src={preview}
+                  className="w-full max-h-80 object-cover rounded-xl"
+                  alt="미리보기"
+                />
                 <button
+                  type="button"
                   onClick={() => {
                     setFile(null);
                     setPreview(null);
                   }}
-                  className="absolute top-2 right-2 bg-black text-white px-2 rounded"
+                  className="absolute top-2 right-2 bg-black/70 hover:bg-black text-white w-7 h-7 flex items-center justify-center rounded-full text-xs transition"
                 >
-                  X
+                  ✕
                 </button>
               </div>
             )}
@@ -123,15 +153,17 @@ export default function CreatePost() {
 
           <div className="flex justify-end gap-3">
             <button
+              type="button"
               onClick={() => router.back()}
-              className="px-5 py-2 rounded-xl border text-sm text-gray-600"
+              className="px-5 py-2 rounded-xl border text-sm text-gray-600 hover:bg-gray-50 transition"
             >
               취소
             </button>
             <button
+              type="button"
               onClick={handleSubmit}
               disabled={loading}
-              className="bg-blue-500 text-white px-5 py-2 rounded-xl text-sm disabled:opacity-50"
+              className="bg-blue-500 hover:bg-blue-600 text-white px-5 py-2 rounded-xl text-sm disabled:opacity-50 transition"
             >
               {loading ? "등록 중..." : "등록"}
             </button>

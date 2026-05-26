@@ -23,6 +23,7 @@ interface Post {
   viewCount: number;
   likeCount: number;
   imageUrl?: string;
+  userNo?: number;  // ✅ 추가 — 수정/삭제 버튼 노출 제어용
 }
 
 interface Comment {
@@ -31,38 +32,23 @@ interface Comment {
   commentCont: string;
 }
 
-/**
- * 백엔드 server.servlet.context-path=/api 환경에 맞춘 이미지 보정 함수
- */
 const getImageSrc = (imageUrl?: string) => {
   if (!imageUrl) return "";
-
-  // 1. 이미 완전한 URL 구조라면 그대로 반환
   if (imageUrl.startsWith("http")) return imageUrl;
 
-  // 백엔드 기본 베이스 주소 설정 (환경변수 또는 에러가 발생했던 IP 대역 반영)
   const base = process.env.NEXT_PUBLIC_API_URL || "http://192.168.10.33:8081";
-
-  // 역슬래시 치환
   let path = imageUrl.replace(/\\/g, "/");
 
-  /**
-   * 2. 백엔드 static 경로 매핑에 맞춰 쓰레기 경로 보정
-   */
   path = path
     .replace("/images/community/community", "/uploads/community")
     .replace("/images/community", "/uploads/community")
     .replace("/uploads/uploads", "/uploads")
     .replace(/\/{2,}/g, "/");
 
-  /**
-   * 3. uploads 접두사 보정 및 context-path(/api) 추가
-   */
   if (!path.startsWith("/uploads")) {
     path = `/uploads${path.startsWith("/") ? "" : "/"}${path}`;
   }
 
-  // 백엔드 세팅에 맞춰 URL 중간에 중복 없이 /api를 끼워넣어 줍니다.
   const hasApi = base.endsWith("/api") || path.startsWith("/api");
   const contextPath = hasApi ? "" : "/api";
 
@@ -73,7 +59,10 @@ export default function PostDetail() {
   const router = useRouter();
   const params = useParams();
   const searchParams = useSearchParams();
-  const { token } = useSelector((state: RootState) => state.auth);
+  const { user } = useSelector((state: RootState) => state.auth);
+
+  const userNo = user?.id;                                      // USER_NO
+  const role = user?.roleId === 2 ? "ROLE_ADMIN" : "ROLE_USER"; // roleId 2 = 관리자
 
   const postId = String(params.postId);
   const type: BoardType = searchParams.get("type") === "2" ? "2" : "1";
@@ -82,6 +71,13 @@ export default function PostDetail() {
   const [comments, setComments] = useState<Comment[]>([]);
   const [commentInput, setCommentInput] = useState("");
   const [loading, setLoading] = useState(true);
+
+  // ✅ 수정/삭제 버튼 노출 조건
+  const isAdmin = role === "ROLE_ADMIN";
+  const isOwner = post?.userNo === userNo;
+  const isNews = type === "2";
+  const canEdit = isNews ? isAdmin : isAdmin || isOwner;
+  const canDelete = isNews ? isAdmin : isAdmin || isOwner;
 
   const fetchPost = useCallback(async () => {
     try {
@@ -112,12 +108,7 @@ export default function PostDetail() {
     if (!commentInput.trim()) return;
 
     try {
-      await createComment(
-        postId,
-        { commentCont: commentInput },
-        token ?? undefined,
-        type
-      );
+      await createComment(postId, { commentCont: commentInput }, type); // ✅ token 제거
       setCommentInput("");
       fetchComments();
     } catch (err) {
@@ -129,7 +120,7 @@ export default function PostDetail() {
     if (!confirm("삭제하시겠습니까?")) return;
 
     try {
-      await deletePost(postId, token ?? undefined, type);
+      await deletePost(postId, type); // ✅ token 제거
       router.push(`/community?type=${type}`);
     } catch (err) {
       console.error("deletePost error:", err);
@@ -154,7 +145,6 @@ export default function PostDetail() {
 
       <div className="max-w-3xl mx-auto w-full py-8 px-4 flex-1">
         <div className="bg-white rounded-2xl border shadow-sm overflow-hidden mb-6">
-          {/* 보정 함수를 적용한 이미지 렌더링 영역 */}
           {post?.imageUrl && (
             <div className="w-full h-auto max-h-[500px] overflow-hidden bg-gray-50 flex items-center justify-center border-b">
               <img
@@ -162,7 +152,6 @@ export default function PostDetail() {
                 alt="게시글 이미지"
                 className="w-full h-auto object-cover"
                 onError={(e) => {
-                  // 이미지 로드 실패 시 원인 파악을 위해 콘솔로그 출력 후 요소를 숨깁니다.
                   console.error("상세 페이지 이미지 로드 실패 주소:", e.currentTarget.src);
                   e.currentTarget.style.display = "none";
                 }}
@@ -171,14 +160,18 @@ export default function PostDetail() {
           )}
 
           <div className="p-6">
-            <h2 className="text-2xl font-bold mb-3" data-realtime-translate>{post?.title}</h2>
+            <h2 className="text-2xl font-bold mb-3" data-realtime-translate>
+              {post?.title}
+            </h2>
             <div className="flex justify-between text-xs text-gray-400 mb-4">
               <span>{post?.username}</span>
               <span>{post?.createdAt?.slice(0, 10)}</span>
               <span><span data-i18n="views">조회</span> {post?.viewCount ?? 0}</span>
               <span><span data-i18n="like">좋아요</span> {post?.likeCount ?? 0}</span>
             </div>
-            <p className="whitespace-pre-wrap" data-realtime-translate>{post?.content}</p>
+            <p className="whitespace-pre-wrap" data-realtime-translate>
+              {post?.content}
+            </p>
           </div>
         </div>
 
@@ -189,29 +182,41 @@ export default function PostDetail() {
           >
             <span data-i18n="list">목록</span>
           </button>
+
+          {/* ✅ 권한 있는 사용자에게만 수정/삭제 버튼 표시 */}
           <div className="flex gap-2">
-            <button
-              onClick={() => router.push(`/community/${postId}/edit?type=${type}`)}
-              className="px-5 py-2 border rounded-xl"
-            >
-              <span data-i18n="edit">수정</span>
-            </button>
-            <button
-              onClick={handleDelete}
-              className="px-5 py-2 bg-red-500 text-white rounded-xl"
-            >
-              <span data-i18n="delete">삭제</span>
-            </button>
+            {canEdit && (
+              <button
+                onClick={() =>
+                  router.push(`/community/${postId}/edit?type=${type}`)
+                }
+                className="px-5 py-2 border rounded-xl"
+              >
+                <span data-i18n="edit">수정</span>
+              </button>
+            )}
+            {canDelete && (
+              <button
+                onClick={handleDelete}
+                className="px-5 py-2 bg-red-500 text-white rounded-xl"
+              >
+                <span data-i18n="delete">삭제</span>
+              </button>
+            )}
           </div>
         </div>
 
         <div className="bg-white p-6 rounded-2xl border">
-          <h3 className="font-bold mb-4"><span data-i18n="comments">댓글</span> ({comments.length})</h3>
+          <h3 className="font-bold mb-4">
+            <span data-i18n="comments">댓글</span> ({comments.length})
+          </h3>
           <div className="flex flex-col gap-3 mb-6">
             {comments.map((comment) => (
               <div key={comment.commentId} className="bg-gray-50 p-3 rounded-xl">
                 <div className="text-sm font-medium">{comment.userId}</div>
-                <div className="mt-1" data-realtime-translate>{comment.commentCont}</div>
+                <div className="mt-1" data-realtime-translate>
+                  {comment.commentCont}
+                </div>
               </div>
             ))}
           </div>

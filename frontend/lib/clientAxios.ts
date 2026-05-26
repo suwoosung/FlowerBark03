@@ -2,11 +2,10 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 
 const normalizeApiBaseUrl = () => {
   const rawUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081";
-  return rawUrl.replace(/\/+$/, "");  // 후행 슬래시만 제거
+  return rawUrl.replace(/\/+$/, "");
 };
 
 const API_BASE_URL = normalizeApiBaseUrl();
-// → "http://192.168.10.33:8081"
 
 type RetriableRequestConfig = InternalAxiosRequestConfig & {
   _retry?: boolean;
@@ -39,12 +38,26 @@ const isPublicApi = (url?: string, method = "get") => {
 };
 
 const clientAxios = axios.create({
-  baseURL: `${API_BASE_URL}/api`,  // ✅ context-path /api는 여기서만
+  baseURL: `${API_BASE_URL}/api`,
   withCredentials: true,
   headers: {
     Accept: "application/json",
   },
 });
+
+// ✅ 요청 인터셉터 추가 — 토큰 자동 첨부
+clientAxios.interceptors.request.use(
+  (config) => {
+    if (typeof window !== "undefined") {
+      const token = localStorage.getItem("accessToken");
+      if (token && !config.headers.Authorization) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
 clientAxios.interceptors.response.use(
   (response) => response,

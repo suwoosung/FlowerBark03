@@ -16,6 +16,7 @@ public class AuthDto {
 	    private String userId;
 	    private String password;
 	}
+	
 	@Data
 	@NoArgsConstructor
 	@AllArgsConstructor
@@ -30,7 +31,7 @@ public class AuthDto {
 	@NoArgsConstructor
 	@AllArgsConstructor
 	@Builder
-	public static class User{
+	public static class User {
 	    private Long id;
 	    private String userId;
 	    private String email;
@@ -39,8 +40,13 @@ public class AuthDto {
 	    private String profile;
 	    private String providerUserId;
 	    private List<String> roles;
+	    
+	    // 🔄 프론트엔드 마이페이지 및 리덕스 동기화를 위한 별명 필드 (DB의 USER_NAME 매핑)
+	    private String nickname;
+	    
+	    // 👑 프론트엔드 게시판 권한 방어(일반 1 / 관리자 2 구분)를 위한 권한 ID
+	    private Integer roleId;
 	}
-	
 	
 	@Data
 	@NoArgsConstructor
@@ -77,21 +83,9 @@ public class AuthDto {
 	@AllArgsConstructor
 	@Builder
 	public static class SignupRequest {
-
 	    private String userId;
-
 	    private String email;
-
 	    private String name;
-
 	    private String password;
 	}
-	
-	
-	
-	
-	
-	
-	
-	
 }

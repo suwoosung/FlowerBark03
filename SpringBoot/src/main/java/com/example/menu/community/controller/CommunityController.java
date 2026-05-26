@@ -56,10 +56,10 @@ public class CommunityController {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "Latest") String sort,
             @RequestParam(defaultValue = "") String keyword,
-            @RequestParam(defaultValue = "ko") String lang // ✅ 추가
+            @RequestParam(defaultValue = "ko") String lang
     ) {
         return ResponseEntity.ok(
-                communityService.getList("community", page, size, sort, keyword, lang) // ✅ lang 전달
+                communityService.getList("community", page, size, sort, keyword, lang)
         );
     }
 
@@ -77,22 +77,33 @@ public class CommunityController {
             @PathVariable Long id,
             @RequestParam("title") String title,
             @RequestParam("content") String content,
-            @RequestParam(value = "image", required = false) MultipartFile image
+            @RequestParam(value = "image", required = false) MultipartFile image,
+            Authentication authentication
     ) {
         CommunityDto.Request dto = new CommunityDto.Request();
         dto.setTitle(title);
         dto.setContent(content);
         dto.setType("community");
 
-        communityService.update(id, dto, image);
+        Long userNo = (Long) authentication.getPrincipal();
+        String role = authentication.getAuthorities().iterator().next().getAuthority();
+
+        communityService.update(id, dto, image, userNo, role);
 
         return ResponseEntity.ok().build();
     }
 
     /** 삭제 */
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> delete(@PathVariable Long id) {
-        communityService.delete(id);
+    public ResponseEntity<?> delete(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        Long userNo = (Long) authentication.getPrincipal();
+        String role = authentication.getAuthorities().iterator().next().getAuthority();
+
+        communityService.delete(id, userNo, role);
+
         return ResponseEntity.noContent().build();
     }
 
@@ -103,7 +114,7 @@ public class CommunityController {
         return ResponseEntity.ok().build();
     }
 
-    /** 댓글 */
+    /** 댓글 조회 */
     @GetMapping("/{id}/comments")
     public ResponseEntity<List<CommunityDto.CommentResponse>> getComments(
             @PathVariable Long id
@@ -111,6 +122,7 @@ public class CommunityController {
         return ResponseEntity.ok(communityService.getComments(id));
     }
 
+    /** 댓글 작성 */
     @PostMapping("/{id}/comments")
     public ResponseEntity<?> createComment(
             @PathVariable Long id,
@@ -123,11 +135,17 @@ public class CommunityController {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
+    /** 댓글 삭제 */
     @DeleteMapping("/comments/{commentId}")
     public ResponseEntity<?> deleteComment(
-            @PathVariable Long commentId
+            @PathVariable Long commentId,
+            Authentication authentication
     ) {
-        communityService.deleteComment(commentId);
+        Long userNo = (Long) authentication.getPrincipal();
+        String role = authentication.getAuthorities().iterator().next().getAuthority();
+
+        communityService.deleteComment(commentId, userNo, role);
+
         return ResponseEntity.noContent().build();
     }
 }

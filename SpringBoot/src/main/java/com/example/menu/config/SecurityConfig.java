@@ -64,15 +64,19 @@ public class SecurityConfig {
                 .requestMatchers("/uploads/**", "/api/uploads/**", "/test/**").permitAll()
 
                 // 3) 뉴스·커뮤니티 GET(조회)만 비회원 허용
-                //    POST·PUT·DELETE는 아래 authenticated()로 내려감
                 .requestMatchers(HttpMethod.GET, "/news/**", "/api/news/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/community/**", "/api/community/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/search/**", "/api/search/**").permitAll()
 
-                // 4) 관리자 전용
+                // 4) 뉴스 POST·PUT·DELETE는 ADMIN 전용 ✅ 추가
+                .requestMatchers(HttpMethod.POST,   "/news/**", "/api/news/**").hasAuthority("ROLE_ADMIN")
+                .requestMatchers(HttpMethod.PUT,    "/news/**", "/api/news/**").hasAuthority("ROLE_ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/news/**", "/api/news/**").hasAuthority("ROLE_ADMIN")
+
+                // 5) 관리자 전용
                 .requestMatchers("/admin/**").hasAuthority("ROLE_ADMIN")
 
-                // 5) 그 외 모든 요청은 로그인 필수
+                // 6) 그 외 모든 요청은 로그인 필수
                 .requestMatchers("/**").authenticated()
             );
 

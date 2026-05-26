@@ -53,8 +53,9 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
         
         // Next.js 콜백 경로로 리다이렉트
         String redirect = UriComponentsBuilder
-                .fromUriString("http://localhost:3000/oauth2/success")
-                .build().toUriString();
+        		.fromUriString("http://192.168.10.33:3000/oauth2/success")
+                .build()
+                .toUriString();
         
         log.info("OAuth2 Success: Redirecting to {}", redirect);
         response.sendRedirect(redirect);

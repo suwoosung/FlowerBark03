@@ -15,6 +15,8 @@ public class DiaryDto {
         private Long userNo;
         private String title;
         private String content;
+        private String weather;  // ✅ 추가
+        private String mood;     // ✅ 추가
     }
 
     @Getter
@@ -27,6 +29,8 @@ public class DiaryDto {
         private Long userNo;
         private String title;
         private String content;
+        private String weather;  // ✅ 추가
+        private String mood;     // ✅ 추가
         private String createdAt;
         private String updatedAt;
     }

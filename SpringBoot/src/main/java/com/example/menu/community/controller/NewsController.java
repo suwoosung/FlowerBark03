@@ -22,7 +22,7 @@ public class NewsController {
 
     private final CommunityService communityService;
 
-    /** 생성 */
+    /** 생성 — ADMIN만 가능 (SecurityConfig에서 1차 차단, 여기서 2차 확인) */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> create(
             @RequestParam("title") String title,
@@ -33,7 +33,7 @@ public class NewsController {
         CommunityDto.Request dto = new CommunityDto.Request();
         dto.setTitle(title);
         dto.setContent(content);
-        dto.setType("news"); // ✅ 뉴스 타입 고정
+        dto.setType("news");
 
         Long userNo = (Long) authentication.getPrincipal();
         communityService.create(dto, userNo, image);
@@ -48,7 +48,7 @@ public class NewsController {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "Latest") String sort,
             @RequestParam(defaultValue = "") String keyword,
-            @RequestParam(defaultValue = "ko") String lang 
+            @RequestParam(defaultValue = "ko") String lang
     ) {
         return ResponseEntity.ok(
                 communityService.getList("news", page, size, sort, keyword, lang)
@@ -61,28 +61,39 @@ public class NewsController {
         return ResponseEntity.ok(communityService.getOne(id));
     }
 
-    /** 수정 */
+    /** 수정 — ADMIN만 가능 */
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> update(
             @PathVariable Long id,
             @RequestParam("title") String title,
             @RequestParam("content") String content,
-            @RequestParam(value = "image", required = false) MultipartFile image
+            @RequestParam(value = "image", required = false) MultipartFile image,
+            Authentication authentication  // ✅ 추가
     ) {
         CommunityDto.Request dto = new CommunityDto.Request();
         dto.setTitle(title);
         dto.setContent(content);
         dto.setType("news");
 
-        communityService.update(id, dto, image);
+        Long userNo = (Long) authentication.getPrincipal();
+        String role = authentication.getAuthorities().iterator().next().getAuthority();
+
+        communityService.update(id, dto, image, userNo, role);  // ✅ 인자 추가
 
         return ResponseEntity.ok().build();
     }
 
-    /** 삭제 */
+    /** 삭제 — ADMIN만 가능 */
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> delete(@PathVariable Long id) {
-        communityService.delete(id);
+    public ResponseEntity<?> delete(
+            @PathVariable Long id,
+            Authentication authentication  // ✅ 추가
+    ) {
+        Long userNo = (Long) authentication.getPrincipal();
+        String role = authentication.getAuthorities().iterator().next().getAuthority();
+
+        communityService.delete(id, userNo, role);  // ✅ 인자 추가
+
         return ResponseEntity.noContent().build();
     }
 
@@ -116,8 +127,15 @@ public class NewsController {
 
     /** 댓글 삭제 */
     @DeleteMapping("/comments/{commentId}")
-    public ResponseEntity<?> deleteComment(@PathVariable Long commentId) {
-        communityService.deleteComment(commentId);
+    public ResponseEntity<?> deleteComment(
+            @PathVariable Long commentId,
+            Authentication authentication  // ✅ 추가
+    ) {
+        Long userNo = (Long) authentication.getPrincipal();
+        String role = authentication.getAuthorities().iterator().next().getAuthority();
+
+        communityService.deleteComment(commentId, userNo, role);  // ✅ 인자 추가
+
         return ResponseEntity.noContent().build();
     }
 }

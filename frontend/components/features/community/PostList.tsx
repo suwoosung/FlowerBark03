@@ -26,7 +26,6 @@ interface Post {
   imageUrl?: string;
 }
 
-// ✅ 일본어 감지 함수
 const isJapanese = (text: string) => /[\u3040-\u30FF]/.test(text);
 
 const getImageSrc = (imageUrl?: string) => {
@@ -55,7 +54,7 @@ const getImageSrc = (imageUrl?: string) => {
 export default function PostList() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { isLoggedIn, token } = useSelector((state: RootState) => state.auth);
+  const { isLoggedIn } = useSelector((state: RootState) => state.auth); // ✅ token 제거
 
   const initialTab: BoardType = searchParams.get("type") === "2" ? "2" : "1";
 
@@ -78,8 +77,7 @@ export default function PostList() {
           sort,
           keyword: kw,
           type: tab,
-          token: token ?? undefined,
-          lang: isJapanese(kw) ? "jp" : "ko", // ✅ 일본어 자동 감지
+          lang: isJapanese(kw) ? "jp" : "ko", // ✅ token 제거
         });
 
         setPosts(data.content ?? []);
@@ -91,7 +89,7 @@ export default function PostList() {
         setLoading(false);
       }
     },
-    [token]
+    [] // ✅ token 의존성 제거
   );
 
   useEffect(() => {
@@ -124,7 +122,7 @@ export default function PostList() {
     }
 
     try {
-      await likePost(postId, token ?? undefined, activeTab);
+      await likePost(postId, activeTab); // ✅ token 제거
       setPosts((prev) =>
         prev.map((post) =>
           post.postId === postId
@@ -218,7 +216,9 @@ export default function PostList() {
             {posts.map((post) => (
               <div
                 key={post.postId}
-                onClick={() => router.push(`/community/${post.postId}?type=${activeTab}`)}
+                onClick={() =>
+                  router.push(`/community/${post.postId}?type=${activeTab}`)
+                }
                 className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition cursor-pointer overflow-hidden"
               >
                 {post.imageUrl && getImageSrc(post.imageUrl) && (
@@ -233,13 +233,19 @@ export default function PostList() {
                 )}
                 <div className="p-4">
                   <p className="font-bold text-lg" data-realtime-translate>{post.title}</p>
-                  <p className="text-sm text-gray-500 line-clamp-2" data-realtime-translate>{post.content}</p>
+                  <p className="text-sm text-gray-500 line-clamp-2" data-realtime-translate>
+                    {post.content}
+                  </p>
                   <div className="flex gap-4 text-xs text-gray-400 mt-3">
                     <button onClick={(e) => handleLike(e, post.postId)}>
                       <span data-i18n="like">좋아요</span> {post.likeCount ?? 0}
                     </button>
-                    <span><span data-i18n="comments">댓글</span> {post.commentCount ?? 0}</span>
-                    <span><span data-i18n="views">조회</span> {post.viewCount ?? 0}</span>
+                    <span>
+                      <span data-i18n="comments">댓글</span> {post.commentCount ?? 0}
+                    </span>
+                    <span>
+                      <span data-i18n="views">조회</span> {post.viewCount ?? 0}
+                    </span>
                   </div>
                 </div>
               </div>

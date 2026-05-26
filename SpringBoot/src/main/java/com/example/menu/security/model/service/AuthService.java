@@ -58,7 +58,10 @@ public class AuthService {
 		        .profile(user.getProfile())
 		        .name(user.getName())
 		        .roles(user.getRoles())
+		        .roleId(user.getRoleId())  // ✅ 추가
+	            .nickname(user.getNickname())  // ✅ 추가
 		        .build();
+		
 		return AuthResult.builder()
 				.accessToken(accessToken)
 				.refreshToken(refreshToken)

@@ -1,5 +1,15 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { UserProfile } from "@/types/user"; // 유저 타입 경로 확인 필요
+
+// 🔄 [수정] 백엔드 AuthDto.User 규격과 1:1 완벽 동기화
+export interface UserProfile {
+  id: number;           // 🔑 [추가] DB: USER_NO (고유 식별 고유 PK 번호)
+  userId: string;       // DB: USER_ID (로그인 아이디)
+  name: string;         // 🔄 [수정] DB: USER_NAME (백엔드 AuthDto.User의 name 필드와 매핑)
+  nickname: string;     // DB: USER_NAME 기반 화면 노출용 별명 필드
+  email: string | null; // DB: EMAIL
+  roleId: number;       // 👑 DB 권한 ID (1: 일반유저, 2: 관리자)
+  userStatus?: string;  // DB: USER_STATUS
+}
 
 interface AuthState {
   isLoggedIn: boolean;
@@ -20,7 +30,7 @@ const authSlice = createSlice({
   reducers: {
     /**
      * 로그인 성공 시 상태 업데이트
-     * payload에 token과 user 정보가 함께 들어온다고 가정합니다.
+     * payload에 token과 user 정보가 함께 들어옵니다.
      */
     setAuth: (state, action: PayloadAction<{ token?: string | null; user: UserProfile }>) => {
       state.isLoggedIn = true;

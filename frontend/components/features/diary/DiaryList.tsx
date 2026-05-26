@@ -10,8 +10,45 @@ import clientAxios from "@/lib/clientAxios";
 import { RootState } from "@/store/store";
 import { Diary } from "@/types/diary";
 
+// ✅ 기존 데이터 파라미터 명세 그대로 유지
+const WEATHER_EMOJI: Record<string, string> = {
+  sunny: "☀️",
+  cloudy: "☁️",
+  rainy: "🌧️",
+  snowy: "❄️",
+  windy: "🌬️",
+};
+
+const WEATHER_LABEL: Record<string, string> = {
+  sunny: "맑음",
+  cloudy: "흐림",
+  rainy: "비",
+  snowy: "눈",
+  windy: "바람",
+};
+
+const MOOD_EMOJI: Record<string, string> = {
+  happy: "😊",
+  sad: "😢",
+  angry: "😠",
+  excited: "🥳",
+  tired: "😴",
+  anxious: "😰",
+};
+
+const MOOD_LABEL: Record<string, string> = {
+  happy: "행복",
+  sad: "슬픔",
+  angry: "화남",
+  excited: "신남",
+  tired: "피곤",
+  anxious: "불안",
+};
+
 export default function DiaryList() {
   const router = useRouter();
+  
+  // ✅ 마이페이지 및 게시판에서 검증된 Redux auth 구조 동기화
   const { isLoggedIn } = useSelector((state: RootState) => state.auth);
 
   const [diaries, setDiaries] = useState<Diary[]>([]);
@@ -49,12 +86,18 @@ export default function DiaryList() {
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-8">
         <div className="mb-6 flex items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900" data-i18n="myDiary">내 일기</h1>
-            <p className="mt-1 text-sm text-gray-500" data-i18n="diaryDescription">
+            <h1 className="text-2xl font-bold text-gray-900" data-i18n="myDiary">
+              내 일기
+            </h1>
+            <p
+              className="mt-1 text-sm text-gray-500"
+              data-i18n="diaryDescription"
+            >
               로그인한 계정으로 작성한 일기만 표시됩니다.
             </p>
           </div>
 
+          {/* ✅ [버튼 노출 제어] 로그인한 사용자에게만 일기 쓰기 권한 할당 */}
           {isLoggedIn && (
             <button
               type="button"
@@ -67,10 +110,19 @@ export default function DiaryList() {
           )}
         </div>
 
+        {/* 🚨 비로그인 유저 예외 차단 안내 화면 */}
         {!isLoggedIn ? (
           <div className="rounded-lg border border-dashed border-gray-200 bg-white p-10 text-center">
-            <p className="font-semibold text-gray-800" data-i18n="loginRequired">로그인이 필요합니다.</p>
-            <p className="mt-2 text-sm text-gray-500" data-i18n="diaryLoginDescription">
+            <p
+              className="font-semibold text-gray-800"
+              data-i18n="loginRequired"
+            >
+              로그인이 필요합니다.
+            </p>
+            <p
+              className="mt-2 text-sm text-gray-500"
+              data-i18n="diaryLoginDescription"
+            >
               일기는 개인 기록이므로 로그인 후 확인할 수 있습니다.
             </p>
             <button
@@ -82,15 +134,27 @@ export default function DiaryList() {
             </button>
           </div>
         ) : loading ? (
-          <div className="py-20 text-center text-sm text-gray-500" data-i18n="loading">불러오는 중...</div>
+          <div
+            className="py-20 text-center text-sm text-gray-500"
+            data-i18n="loading"
+          >
+            불러오는 중...
+          </div>
         ) : error ? (
           <div className="rounded-lg border border-red-100 bg-white p-8 text-center text-sm text-red-500">
             <span data-i18n="diaryLoadError">{error}</span>
           </div>
         ) : diaries.length === 0 ? (
           <div className="rounded-lg border border-dashed border-gray-200 bg-white p-10 text-center">
-            <p className="font-semibold text-gray-800" data-i18n="noDiaries">아직 작성한 일기가 없습니다.</p>
-            <p className="mt-2 text-sm text-gray-500" data-i18n="firstDiaryHint">첫 기록을 남겨보세요.</p>
+            <p className="font-semibold text-gray-800" data-i18n="noDiaries">
+              아직 작성한 일기가 없습니다.
+            </p>
+            <p
+              className="mt-2 text-sm text-gray-500"
+              data-i18n="firstDiaryHint"
+            >
+              첫 기록을 남겨보세요.
+            </p>
             <button
               type="button"
               onClick={() => router.push("/diary/write")}
@@ -108,17 +172,59 @@ export default function DiaryList() {
                 onClick={() => router.push(`/diary/${diary.diaryId}`)}
                 className="flex min-h-44 flex-col rounded-lg border border-gray-100 bg-white p-5 text-left shadow-sm transition hover:border-green-200 hover:shadow-md"
               >
-                <span className="text-xs text-gray-400">
-                  {diary.createdAt.slice(0, 10)}
-                </span>
-                <strong className="mt-3 line-clamp-2 text-base font-bold text-gray-900" data-realtime-translate>
+                {/* 날짜 */}
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-gray-400">
+                    {diary.createdAt.slice(0, 10)}
+                  </span>
+                </div>
+
+                {/* 날씨 + 기분 영역 */}
+                {(diary.weather || diary.mood) && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    
+                    {/* 날씨 칩 영역 */}
+                    {diary.weather && (
+                      <span className="flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-xs text-blue-600">
+                        <span translate="no" className="select-none">
+                          {WEATHER_EMOJI[diary.weather] ?? "🌤️"}
+                        </span>
+                        <span data-realtime-translate>
+                          {WEATHER_LABEL[diary.weather] ?? diary.weather}
+                        </span>
+                      </span>
+                    )}
+
+                    {/* 기분 칩 영역 */}
+                    {diary.mood && (
+                      <span className="flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 text-xs text-green-600">
+                        <span translate="no" className="select-none">
+                          {MOOD_EMOJI[diary.mood] ?? "😐"}
+                        </span>
+                        <span data-realtime-translate>
+                          {MOOD_LABEL[diary.mood] ?? diary.mood}
+                        </span>
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                <strong
+                  className="mt-3 line-clamp-2 text-base font-bold text-gray-900"
+                  data-realtime-translate
+                >
                   {diary.title}
                 </strong>
-                <span className="mt-2 line-clamp-3 text-sm leading-6 text-gray-600" data-realtime-translate>
+
+                <span
+                  className="mt-2 line-clamp-3 text-sm leading-6 text-gray-600"
+                  data-realtime-translate
+                >
                   {diary.content}
                 </span>
+
                 <span className="mt-auto pt-4 text-xs font-semibold text-green-600">
-                  <span data-i18n="viewDetail">자세히 보기</span>
+                  <span data-i18n="view">자세히 보기</span>
                 </span>
               </button>
             ))}

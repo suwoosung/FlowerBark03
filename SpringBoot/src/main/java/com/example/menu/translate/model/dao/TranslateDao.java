@@ -13,18 +13,32 @@ public class TranslateDao {
     @Autowired
     private SqlSessionTemplate sqlSession;
 
-    public Map<String, Object> getCache(String original, String targetLang) {
-        Map<String, String> params = new HashMap<>();
+    // 캐시 조회
+    public Map<String, Object> getCache(String original, String targetLang, String type, Long postId) {
+
+        Map<String, Object> params = new HashMap<>();
         params.put("original", original);
         params.put("targetLang", targetLang);
+        params.put("type", type);
+        params.put("postId", postId);
+
         return sqlSession.selectOne("translate.getCache", params);
     }
 
-    public void saveCache(String original, String translated, String targetLang) {
-        Map<String, String> params = new HashMap<>();
+    // 캐시 저장 (MERGE)
+    public void saveCache(String original,
+                          String translated,
+                          String targetLang,
+                          String type,
+                          Long postId) {
+
+        Map<String, Object> params = new HashMap<>();
         params.put("original", original);
         params.put("translated", translated);
         params.put("targetLang", targetLang);
+        params.put("type", type);
+        params.put("postId", postId);
+
         sqlSession.insert("translate.saveCache", params);
     }
 }

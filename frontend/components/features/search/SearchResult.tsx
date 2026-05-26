@@ -7,7 +7,7 @@ import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
 
 interface SearchPost {
-  type: "COMMUNITY" | "DIARY";
+  type: "community" | "diary";  // ✅ 소문자로 수정
   id: number;
   title: string;
   content: string;
@@ -16,7 +16,6 @@ interface SearchPost {
   thumbPath: string | null;
 }
 
-// ✅ 일본어(히라가나/가타카나) 포함 여부 감지
 const isJapanese = (text: string) => /[\u3040-\u30FF]/.test(text);
 
 export default function SearchResult() {
@@ -38,7 +37,7 @@ export default function SearchResult() {
       const { data } = await clientAxios.get<SearchPost[]>("/search", {
         params: {
           keyword,
-          lang: isJapanese(keyword) ? "jp" : "ko", // ✅ 일본어 자동 감지
+          lang: isJapanese(keyword) ? "jp" : "ko",
         },
       });
       setResults(data ?? []);
@@ -50,7 +49,7 @@ export default function SearchResult() {
   };
 
   const handleClick = (post: SearchPost) => {
-    if (post.type === "COMMUNITY") {
+    if (post.type === "community") {       // ✅ 소문자로 수정
       router.push(`/community/${post.id}`);
     } else {
       router.push(`/diary/${post.id}`);
@@ -91,12 +90,11 @@ export default function SearchResult() {
                 onClick={() => handleClick(post)}
                 className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition cursor-pointer p-5"
               >
-                {/* 타입 뱃지 */}
                 <span className={`mb-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold
-                  ${post.type === "COMMUNITY"
+                  ${post.type === "community"    // ✅ 소문자로 수정
                     ? "bg-blue-100 text-blue-600"
                     : "bg-green-100 text-green-600"}`}>
-                  {post.type === "COMMUNITY"
+                  {post.type === "community"     // ✅ 소문자로 수정
                     ? (isJapanese(keyword) ? "コミュニティ" : "커뮤니티")
                     : (isJapanese(keyword) ? "日記" : "일기")}
                 </span>

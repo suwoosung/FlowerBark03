@@ -3,12 +3,7 @@ package com.example.menu.translate.controller;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import com.example.menu.translate.model.service.TranslateService;
 
@@ -21,28 +16,47 @@ public class TranslateController {
 
     private final TranslateService translateService;
 
-    // 캐시 조회
+    // 캐시 조회 (수정됨)
     @GetMapping("/cache")
     public ResponseEntity<?> getCache(
             @RequestParam String original,
-            @RequestParam String targetLang) {
-        System.out.println("✅ 캐시 조회 요청 - original: " + original + ", targetLang: " + targetLang); // ✅ 추가
-        String translated = translateService.getCache(original, targetLang);
+            @RequestParam String targetLang,
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) Long postId) {
+
+        System.out.println("✅ 캐시 조회 요청 - original: " + original
+                + ", targetLang: " + targetLang
+                + ", type: " + type
+                + ", postId: " + postId);
+
+        String translated = translateService.getCache(
+                original,
+                targetLang,
+                type,
+                postId
+        );
+
         if (translated != null) {
             return ResponseEntity.ok(Map.of("translated", translated));
         }
+
         return ResponseEntity.noContent().build();
     }
 
-    // 캐시 저장
+    // 캐시 저장 (수정됨)
     @PostMapping("/cache")
-    public ResponseEntity<?> saveCache(@RequestBody Map<String, String> body) {
-        System.out.println("✅ 캐시 저장 요청 - " + body); // ✅ 추가
+    public ResponseEntity<?> saveCache(@RequestBody Map<String, Object> body) {
+
+        System.out.println("✅ 캐시 저장 요청 - " + body);
+
         translateService.saveCache(
-            body.get("original"),
-            body.get("translated"),
-            body.get("targetLang")
+                (String) body.get("original"),
+                (String) body.get("translated"),
+                (String) body.get("targetLang"),
+                (String) body.get("type"),
+                body.get("postId") != null ? Long.valueOf(body.get("postId").toString()) : null
         );
+
         return ResponseEntity.ok().build();
     }
 }

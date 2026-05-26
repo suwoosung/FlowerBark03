@@ -1,151 +1,124 @@
-<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
 <mapper namespace="com.example.menu.search.model.mapper.SearchMapper">
 
-    <!-- 한국어 검색 -->
     <select id="searchAll" resultType="com.example.menu.search.model.dto.SearchDTO">
         SELECT * FROM (
-
             SELECT
-                'community'  AS type,
-                p.POST_ID    AS id,
-                p.TITLE      AS title,
-                p.CONTENT    AS content,
+                'community' AS type,
+                p.POST_ID AS id,
+                p.TITLE AS title,
+                p.CONTENT AS content,
                 p.CREATE_DATE AS createDate,
-                p.USER_NO    AS userNo,
-                u.USER_NAME  AS userName,
+                p.USER_NO AS userNo,
+                u.USER_NAME AS userName,
                 img.IMG_PATH AS thumbPath
-
             FROM POST p
-
-            LEFT OUTER JOIN USERS u
-                ON p.USER_NO = u.USER_NO
-
-            LEFT OUTER JOIN POST_IMG img
-                ON p.POST_ID = img.POST_ID
-               AND img.IMG_LEVEL = 1
-
-            WHERE p.TITLE   LIKE '%' || #{keyword} || '%'
+            LEFT JOIN USERS u ON p.USER_NO = u.USER_NO
+            LEFT JOIN POST_IMG img ON p.POST_ID = img.POST_ID AND img.IMG_LEVEL = 1
+            WHERE p.TITLE LIKE '%' || #{keyword} || '%'
                OR p.CONTENT LIKE '%' || #{keyword} || '%'
 
             UNION ALL
 
             SELECT
-                'diary'      AS type,
-                d.DIARY_ID   AS id,
-                d.TITLE      AS title,
-                d.CONTENT    AS content,
+                'diary' AS type,
+                d.DIARY_ID AS id,
+                d.TITLE AS title,
+                d.CONTENT AS content,
                 d.CREATE_DATE AS createDate,
-                d.USER_NO    AS userNo,
-                u.USER_NAME  AS userName,
-                NULL         AS thumbPath
-
+                d.USER_NO AS userNo,
+                u.USER_NAME AS userName,
+                NULL AS thumbPath
             FROM DIARY d
-
-            LEFT OUTER JOIN USERS u
-                ON d.USER_NO = u.USER_NO
-
-            WHERE d.TITLE   LIKE '%' || #{keyword} || '%'
+            LEFT JOIN USERS u ON d.USER_NO = u.USER_NO
+            WHERE d.TITLE LIKE '%' || #{keyword} || '%'
                OR d.CONTENT LIKE '%' || #{keyword} || '%'
-
         )
         ORDER BY createDate DESC
     </select>
 
-    <!-- 일본어 검색 -->
-    <select id="searchAllInJapanese"
-            resultType="com.example.menu.search.model.dto.SearchDTO">
-
+    <select id="searchAllInJapanese" resultType="com.example.menu.search.model.dto.SearchDTO">
         SELECT * FROM (
-
             SELECT DISTINCT
-                'community'  AS type,
-                p.POST_ID    AS id,
-                p.TITLE      AS title,
-                p.CONTENT    AS content,
+                'community' AS type,
+                p.POST_ID AS id,
+                p.TITLE AS title,
+                p.CONTENT AS content,
                 p.CREATE_DATE AS createDate,
-                p.USER_NO    AS userNo,
-                u.USER_NAME  AS userName,
+                p.USER_NO AS userNo,
+                u.USER_NAME AS userName,
                 img.IMG_PATH AS thumbPath
-
             FROM POST p
-
-            LEFT OUTER JOIN USERS u
-                ON p.USER_NO = u.USER_NO
-
-            LEFT OUTER JOIN POST_IMG img
-                ON p.POST_ID = img.POST_ID
-               AND img.IMG_LEVEL = 1
-
-            LEFT OUTER JOIN TRANSLATION_CACHE tc
-                ON tc.ID = p.POST_ID
-               AND tc.TYPE = 'community'
+            LEFT JOIN USERS u ON p.USER_NO = u.USER_NO
+            LEFT JOIN POST_IMG img ON p.POST_ID = img.POST_ID AND img.IMG_LEVEL = 1
+            LEFT JOIN TRANSLATION_CACHE tc
+                ON tc.POST_ID = p.POST_ID
+               AND tc.TYPE = 'COMMUNITY'
                AND tc.TARGET_LANG = 'JP'
-
             WHERE tc.TRANSLATED LIKE '%' || #{keyword} || '%'
                OR tc.TRANSLATED LIKE '%' || #{keywordKana} || '%'
                OR tc.TRANSLATED LIKE '%' || #{keywordHira} || '%'
                OR p.TITLE LIKE '%' || #{keyword} || '%'
-               OR p.TITLE LIKE '%' || #{keywordKana} || '%'
-               OR p.TITLE LIKE '%' || #{keywordHira} || '%'
                OR p.CONTENT LIKE '%' || #{keyword} || '%'
-               OR p.CONTENT LIKE '%' || #{keywordKana} || '%'
-               OR p.CONTENT LIKE '%' || #{keywordHira} || '%'
 
             UNION ALL
 
             SELECT DISTINCT
-                'diary'      AS type,
-                d.DIARY_ID   AS id,
-                d.TITLE      AS title,
-                d.CONTENT    AS content,
+                'diary' AS type,
+                d.DIARY_ID AS id,
+                d.TITLE AS title,
+                d.CONTENT AS content,
                 d.CREATE_DATE AS createDate,
-                d.USER_NO    AS userNo,
-                u.USER_NAME  AS userName,
-                NULL         AS thumbPath
-
+                d.USER_NO AS userNo,
+                u.USER_NAME AS userName,
+                NULL AS thumbPath
             FROM DIARY d
-
-            LEFT OUTER JOIN USERS u
-                ON d.USER_NO = u.USER_NO
-
-            LEFT OUTER JOIN TRANSLATION_CACHE tc
-                ON tc.ID = d.DIARY_ID
-               AND tc.TYPE = 'diary'
+            LEFT JOIN USERS u ON d.USER_NO = u.USER_NO
+            LEFT JOIN TRANSLATION_CACHE tc
+                ON tc.POST_ID = d.DIARY_ID
+               AND tc.TYPE = 'DIARY'
                AND tc.TARGET_LANG = 'JP'
-
             WHERE tc.TRANSLATED LIKE '%' || #{keyword} || '%'
                OR tc.TRANSLATED LIKE '%' || #{keywordKana} || '%'
                OR tc.TRANSLATED LIKE '%' || #{keywordHira} || '%'
                OR d.TITLE LIKE '%' || #{keyword} || '%'
-               OR d.TITLE LIKE '%' || #{keywordKana} || '%'
-               OR d.TITLE LIKE '%' || #{keywordHira} || '%'
                OR d.CONTENT LIKE '%' || #{keyword} || '%'
-               OR d.CONTENT LIKE '%' || #{keywordKana} || '%'
-               OR d.CONTENT LIKE '%' || #{keywordHira} || '%'
-
         )
         ORDER BY createDate DESC
     </select>
 
-    <!-- 번역 캐시 저장 — 중복 시 번역문 갱신 -->
     <insert id="insertTranslationCache">
         MERGE INTO TRANSLATION_CACHE t
         USING DUAL
         ON (
-            t.ID          = #{postId}
-            AND t.TYPE        = #{type}
+            DECODE(t.POST_ID, #{postId}, 1, 0) = 1
+            AND t.TYPE = UPPER(#{type})
             AND t.TARGET_LANG = #{targetLang}
         )
-        WHEN NOT MATCHED THEN
-            INSERT (ID, TYPE, ORIGINAL, TRANSLATED, TARGET_LANG)
-            VALUES (#{postId}, #{type}, #{original}, #{translated}, #{targetLang})
         WHEN MATCHED THEN
             UPDATE SET
-                t.ORIGINAL   = #{original},
+                t.ORIGINAL = #{original},
                 t.TRANSLATED = #{translated}
+        WHEN NOT MATCHED THEN
+            INSERT (
+                ID,
+                POST_ID,
+                TYPE,
+                ORIGINAL,
+                TRANSLATED,
+                TARGET_LANG
+            )
+            VALUES (
+                TRANSLATION_CACHE_SEQ.NEXTVAL,
+                #{postId},
+                UPPER(#{type}),
+                #{original},
+                #{translated},
+                #{targetLang}
+            )
     </insert>
 
 </mapper>

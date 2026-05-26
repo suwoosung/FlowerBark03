@@ -2,10 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useSelector } from "react-redux";
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
-import { RootState } from "@/store/store";
 import {
   BoardType,
   createPost,
@@ -26,7 +24,6 @@ const getImageSrc = (imageUrl: string) =>
 export default function PostEditor({ mode, postId }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { token } = useSelector((state: RootState) => state.auth);
 
   const type: BoardType = searchParams.get("type") === "2" ? "2" : "1";
   const safePostId = postId ?? null;
@@ -56,12 +53,10 @@ export default function PostEditor({ mode, postId }: Props) {
     if (mode !== "edit") return;
 
     if (!safePostId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setError("잘못된 접근입니다.");
       return;
     }
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchPost();
   }, [mode, safePostId, fetchPost]);
 
@@ -93,10 +88,10 @@ export default function PostEditor({ mode, postId }: Props) {
       if (file) formData.append("image", file);
 
       if (mode === "create") {
-        await createPost(formData, token ?? undefined, type);
+        await createPost(formData, type);        // ✅ token 제거
         router.push(`/community?type=${type}`);
       } else if (safePostId) {
-        await updatePost(safePostId, formData, token ?? undefined, type);
+        await updatePost(safePostId, formData, type);  // ✅ token 제거
         router.push(`/community/${safePostId}?type=${type}`);
       }
     } catch (err) {
