@@ -30,6 +30,7 @@ public class CookieUtil {
 				.httpOnly(!name.equals(ROLE_COOKIE))
 				.secure(false)   // 개발환경: false / 운영환경(HTTPS): true 로 변경
 				.path("/")
+				.domain("192.168.10.33")
 				.sameSite("Lax") // CSRF 방어
 				.maxAge(
 					maxAge == 0

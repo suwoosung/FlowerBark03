@@ -3,8 +3,6 @@ package com.example.menu.security.model.handler;
 import java.io.IOException;
 import java.util.stream.Collectors;
 
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
@@ -13,7 +11,6 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import com.example.menu.security.model.dto.CustomOAuth2User;
 import com.example.menu.security.model.provider.JWTProvider;
-import com.example.menu.security.utils.CookieUtil;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -31,32 +28,26 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
             Authentication authentication) throws IOException, ServletException {
-        
+
         CustomOAuth2User oauthUser = (CustomOAuth2User) authentication.getPrincipal();
         Long id = oauthUser.getUserId();
-        
+
         // 토큰 생성
         String accessToken = jwt.createAccessToken(id, 30);
         String refreshToken = jwt.createRefreshToken(id, 7);
         String roles = oauthUser.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .collect(Collectors.joining("|"));
-        
-        // 기존 CookieUtil을 사용한 쿠키 생성
-        ResponseCookie accessCookie = CookieUtil.createTokenCookie(CookieUtil.ACCESS_COOKIE, accessToken, 30);
-        ResponseCookie refreshCookie = CookieUtil.createTokenCookie(CookieUtil.REFERSH_COOKIE, refreshToken, 7); // 7일
-        ResponseCookie roleCookie = CookieUtil.createTokenCookie(CookieUtil.ROLE_COOKIE, roles, 30);
-        
-        response.addHeader(HttpHeaders.SET_COOKIE, accessCookie.toString());
-        response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie.toString());
-        response.addHeader(HttpHeaders.SET_COOKIE, roleCookie.toString());
-        
-        // Next.js 콜백 경로로 리다이렉트
+
+        // 쿠키 대신 URL 파라미터로 토큰 전달 (cross-port 쿠키 문제 해결)
         String redirect = UriComponentsBuilder
-        		.fromUriString("http://192.168.10.33:3000/oauth2/success")
+                .fromUriString("http://192.168.10.33:3000/oauth2/success")
+                .queryParam("accessToken", accessToken)
+                .queryParam("refreshToken", refreshToken)
+                .queryParam("roles", roles)
                 .build()
                 .toUriString();
-        
+
         log.info("OAuth2 Success: Redirecting to {}", redirect);
         response.sendRedirect(redirect);
     }
