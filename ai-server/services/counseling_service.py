@@ -15,6 +15,7 @@ def generate_counseling_answer(
     message: str,
     recent_messages: list[dict] | None = None,
     user_no: int | None = None,
+    lang: str = "ko",  # ← 추가
 ) -> str:
     if recent_messages is None:
         recent_messages = []
@@ -29,6 +30,12 @@ def generate_counseling_answer(
         )
 
     system_prompt = build_system_prompt(memories)
+
+    # ← 일본어 지시 추가
+    if lang == "jp":
+        system_prompt += "\n\nユーザーが日本語で話しかけてきた場合は、必ず日本語で回答してください。"
+    else:
+        system_prompt += "\n\n사용자가 한국어로 대화할 경우 반드시 한국어로 답변해주세요."
 
     messages = [
         {"role": "system", "content": system_prompt},

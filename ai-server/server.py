@@ -31,6 +31,7 @@ class ChatRequest(BaseModel):
     message: str
     user_no: int | None = None
     recent_messages: list[ChatMessage] = []
+    lang: str = "ko"  # ← 추가
 
 
 class ChatResponse(BaseModel):
@@ -56,6 +57,7 @@ def root():
 def chat(req: ChatRequest):
 
     print("user_no:", req.user_no)
+    print("lang:", req.lang)
     print("==== recent_messages ====")
     print(req.recent_messages)
 
@@ -68,6 +70,7 @@ def chat(req: ChatRequest):
         message=req.message,
         recent_messages=recent_messages,
         user_no=req.user_no,
+        lang=req.lang,  # ← 추가
     )
 
     return ChatResponse(answer=answer)

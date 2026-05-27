@@ -18,4 +18,6 @@ public class CounselingChatRequest {
 
     @JsonProperty("recent_messages")
     private List<CounselingMessageDto> recentMessages;
+    
+    private String lang; // ← 추가 ("ko" 또는 "jp")
 }

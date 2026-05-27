@@ -25,6 +25,7 @@ export default function ChatMessageItem({ message }: Props) {
             ? "bg-blue-500 text-white rounded-br-sm"
             : "bg-gray-100 text-gray-800 rounded-bl-sm"
         }`}
+        {...(!isUser ? { "data-realtime-translate": true } : { "data-no-translate": true })}
       >
         {message.content}
       </div>

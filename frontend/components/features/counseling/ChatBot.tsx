@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useSelector } from "react-redux";
 import ChatMessageList from "./ChatMessageList";
 import ChatInput from "./ChatInput";
 import clientAxios from "@/lib/clientAxios";
+import { RootState } from "@/store/store";
 
 export interface Message {
   id: number;
@@ -13,11 +15,18 @@ export interface Message {
 }
 
 export default function ChatBot() {
+  const lang = useSelector((state: RootState) => state.settings?.lang ?? "KR");
+
+  const getWelcomeMessage = () =>
+    lang === "jp"
+      ? "こんにちは！何でもお気軽にご質問ください 😊"
+      : "안녕하세요! 무엇이든 물어보세요 😊";
+
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 0,
       role: "ai",
-      content: "안녕하세요! 무엇이든 물어보세요 😊",
+      content: getWelcomeMessage(),
       createdAt: new Date().toISOString(),
     },
   ]);
@@ -37,22 +46,23 @@ export default function ChatBot() {
 
     try {
       const recentMessages = messages
-      .filter((msg) => msg.id !== 0)
-      .slice(-10)
-      .map((msg) => ({
-        role: msg.role === "ai" ? "assistant" : "user",
-        content: msg.content,
-      }));
+        .filter((msg) => msg.id !== 0)
+        .slice(-10)
+        .map((msg) => ({
+          role: msg.role === "ai" ? "assistant" : "user",
+          content: msg.content,
+        }));
 
       const { data } = await clientAxios.post("/counseling/chat", {
         message: text,
         recent_messages: recentMessages,
+        lang: lang === "jp" ? "jp" : "ko", // ← 언어 전달
       });
 
       const aiMsg: Message = {
         id: Date.now() + 1,
         role: "ai",
-        content: data.reply ?? data.answer ?? "응답을 받을 수 없습니다.",
+        content: data.reply ?? data.answer ?? (lang === "jp" ? "応答を受け取れませんでした。" : "응답을 받을 수 없습니다."),
         createdAt: new Date().toISOString(),
       };
 
@@ -64,7 +74,9 @@ export default function ChatBot() {
         {
           id: Date.now() + 1,
           role: "ai",
-          content: "오류가 발생했습니다. 다시 시도해 주세요.",
+          content: lang === "jp"
+            ? "エラーが発生しました。もう一度お試しください。"
+            : "오류가 발생했습니다. 다시 시도해 주세요.",
           createdAt: new Date().toISOString(),
         },
       ]);
