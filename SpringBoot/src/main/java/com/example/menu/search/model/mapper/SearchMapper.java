@@ -48,4 +48,6 @@ public interface SearchMapper {
     void insertTranslationCache(
             Map<String, Object> cacheMap
     );
+
+	String selectTranslation(Long postId, String targetLang);
 }

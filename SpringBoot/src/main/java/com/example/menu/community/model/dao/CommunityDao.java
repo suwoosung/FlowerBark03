@@ -62,4 +62,6 @@ public interface CommunityDao {
     List<CommunityDto.CommentResponse> selectCommentByPostId(@Param("postId") Long postId);
     int deleteComment(@Param("commentId") Long commentId);
     int deleteCommentByPostId(@Param("postId") Long postId);
+
+	void deleteTranslationCacheByPostId(Long postId);
 }

@@ -10,121 +10,81 @@
         <result property="userNo"    column="USER_NO"/>
         <result property="title"     column="TITLE"/>
         <result property="content"   column="CONTENT"/>
-
-        <!-- 추가 -->
         <result property="weather"   column="WEATHER"/>
         <result property="mood"      column="MOOD"/>
-
         <result property="createdAt" column="CREATED_AT"/>
         <result property="updatedAt" column="UPDATED_AT"/>
     </resultMap>
 
     <insert id="insertDiary"
             parameterType="com.example.menu.diary.model.dto.DiaryDto$Request">
-
         <selectKey keyProperty="diaryId" resultType="long" order="BEFORE">
             SELECT SEQ_DIARY_ID.NEXTVAL FROM DUAL
         </selectKey>
-
         INSERT INTO DIARY (
-            DIARY_ID,
-            TITLE,
-            CONTENT,
-
-            WEATHER,
-            MOOD,
-
-            CREATE_DATE,
-            UPDATE_DATE,
-            USER_NO,
-            DELETE_YN
+            DIARY_ID, TITLE, CONTENT,
+            WEATHER, MOOD,
+            CREATE_DATE, UPDATE_DATE,
+            USER_NO, DELETE_YN
         )
         VALUES (
-            #{diaryId},
-            #{title},
-            #{content},
-
-            #{weather},
-            #{mood},
-
-            SYSTIMESTAMP,
-            SYSTIMESTAMP,
-            #{userNo},
-            'N'
+            #{diaryId}, #{title}, #{content},
+            #{weather}, #{mood},
+            SYSTIMESTAMP, SYSTIMESTAMP,
+            #{userNo}, 'N'
         )
-
     </insert>
 
     <select id="selectDiaryList" resultMap="diaryResultMap">
-
         SELECT
-            DIARY_ID,
-            USER_NO,
-            TITLE,
-            CONTENT,
-
-            WEATHER,
-            MOOD,
-
+            DIARY_ID, USER_NO, TITLE, CONTENT,
+            WEATHER, MOOD,
             TO_CHAR(CREATE_DATE, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_AT,
             TO_CHAR(UPDATE_DATE, 'YYYY-MM-DD HH24:MI:SS') AS UPDATED_AT
-
         FROM DIARY
         WHERE USER_NO = #{userNo}
           AND DELETE_YN = 'N'
-
         ORDER BY CREATE_DATE DESC, DIARY_ID DESC
-
     </select>
 
     <select id="selectDiaryById" resultMap="diaryResultMap">
-
         SELECT
-            DIARY_ID,
-            USER_NO,
-            TITLE,
-            CONTENT,
-
-            WEATHER,
-            MOOD,
-
+            DIARY_ID, USER_NO, TITLE, CONTENT,
+            WEATHER, MOOD,
             TO_CHAR(CREATE_DATE, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_AT,
             TO_CHAR(UPDATE_DATE, 'YYYY-MM-DD HH24:MI:SS') AS UPDATED_AT
-
         FROM DIARY
         WHERE DIARY_ID = #{diaryId}
           AND USER_NO = #{userNo}
           AND DELETE_YN = 'N'
-
     </select>
 
     <update id="updateDiary">
-
         UPDATE DIARY
         SET TITLE = #{dto.title},
             CONTENT = #{dto.content},
-
             WEATHER = #{dto.weather},
             MOOD = #{dto.mood},
-
             UPDATE_DATE = SYSTIMESTAMP
-
         WHERE DIARY_ID = #{diaryId}
           AND USER_NO = #{userNo}
           AND DELETE_YN = 'N'
-
     </update>
 
     <update id="softDeleteDiary">
-
         UPDATE DIARY
         SET DELETE_YN = 'Y',
             UPDATE_DATE = SYSTIMESTAMP
-
         WHERE DIARY_ID = #{diaryId}
           AND USER_NO = #{userNo}
           AND DELETE_YN = 'N'
-
     </update>
+
+    <!-- ✅ 일기 삭제 시 번역 캐시 함께 삭제 -->
+    <delete id="deleteTranslationCacheByDiaryId">
+        DELETE FROM TRANSLATION_CACHE
+        WHERE POST_ID = #{diaryId}
+          AND UPPER(TYPE) = 'DIARY'
+    </delete>
 
 </mapper>

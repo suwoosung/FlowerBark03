@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from dotenv import load_dotenv
+from deep_translator import GoogleTranslator
 
 from services.counseling_service import generate_counseling_answer
 
@@ -36,6 +37,16 @@ class ChatResponse(BaseModel):
     answer: str
 
 
+class TranslateRequest(BaseModel):
+    text: str
+    src: str
+    target: str
+
+
+class TranslateResponse(BaseModel):
+    translatedText: str
+
+
 @app.get("/")
 def root():
     return {"message": "AI Server Running"}
@@ -43,16 +54,13 @@ def root():
 
 @app.post("/chat", response_model=ChatResponse)
 def chat(req: ChatRequest):
-    
+
     print("user_no:", req.user_no)
     print("==== recent_messages ====")
     print(req.recent_messages)
 
     recent_messages = [
-        {
-            "role": msg.role,
-            "content": msg.content,
-        }
+        {"role": msg.role, "content": msg.content}
         for msg in req.recent_messages
     ]
 
@@ -63,3 +71,16 @@ def chat(req: ChatRequest):
     )
 
     return ChatResponse(answer=answer)
+
+
+@app.post("/translate", response_model=TranslateResponse)
+def translate(req: TranslateRequest):
+    try:
+        result = GoogleTranslator(
+            source=req.src,
+            target=req.target
+        ).translate(req.text)
+        return TranslateResponse(translatedText=result)
+    except Exception as e:
+        print("[번역 오류]", e)
+        return TranslateResponse(translatedText=req.text)

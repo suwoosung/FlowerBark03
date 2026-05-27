@@ -47,21 +47,13 @@
         SELECT *
         FROM (
             SELECT
-                P.POST_ID,
-                P.TITLE,
-                P.CONTENT,
-                P.USER_NO,
-                P.TYPE,
+                P.POST_ID, P.TITLE, P.CONTENT, P.USER_NO, P.TYPE,
                 U.USER_ID AS USERNAME,
                 TO_CHAR(P.CREATE_DATE, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_AT,
-                P.VIEW_COUNT,
-                P.LIKE_COUNT,
+                P.VIEW_COUNT, P.LIKE_COUNT,
                 (SELECT COUNT(*) FROM COMMENTS C WHERE C.POST_ID = P.POST_ID) AS COMMENT_COUNT,
-                (SELECT I.IMG_PATH
-                 FROM POST_IMG I
-                 WHERE I.POST_ID = P.POST_ID
-                   AND I.IMG_LEVEL = 1
-                   AND ROWNUM = 1) AS IMAGE_URL,
+                (SELECT I.IMG_PATH FROM POST_IMG I
+                 WHERE I.POST_ID = P.POST_ID AND I.IMG_LEVEL = 1 AND ROWNUM = 1) AS IMAGE_URL,
                 ROW_NUMBER() OVER (ORDER BY ${orderBy}) AS RN
             FROM POST P
             JOIN USERS U ON P.USER_NO = U.USER_NO
@@ -80,21 +72,13 @@
         SELECT *
         FROM (
             SELECT
-                P.POST_ID,
-                P.TITLE,
-                P.CONTENT,
-                P.USER_NO,
-                P.TYPE,
+                P.POST_ID, P.TITLE, P.CONTENT, P.USER_NO, P.TYPE,
                 U.USER_ID AS USERNAME,
                 TO_CHAR(P.CREATE_DATE, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_AT,
-                P.VIEW_COUNT,
-                P.LIKE_COUNT,
+                P.VIEW_COUNT, P.LIKE_COUNT,
                 (SELECT COUNT(*) FROM COMMENTS C WHERE C.POST_ID = P.POST_ID) AS COMMENT_COUNT,
-                (SELECT I.IMG_PATH
-                 FROM POST_IMG I
-                 WHERE I.POST_ID = P.POST_ID
-                   AND I.IMG_LEVEL = 1
-                   AND ROWNUM = 1) AS IMAGE_URL,
+                (SELECT I.IMG_PATH FROM POST_IMG I
+                 WHERE I.POST_ID = P.POST_ID AND I.IMG_LEVEL = 1 AND ROWNUM = 1) AS IMAGE_URL,
                 ROW_NUMBER() OVER (ORDER BY ${orderBy}) AS RN
             FROM POST P
             JOIN USERS U ON P.USER_NO = U.USER_NO
@@ -102,15 +86,15 @@
                 P.TYPE = #{type}
                 <if test="keyword != null and keyword != ''">
                     AND (
-                        /* 1. 번역 캐시 테이블 매칭 (POST_ID 기준 조회, ID 오매핑 시 구조적 방어 조건 추가) */
                         EXISTS (
-                            SELECT 1
-                            FROM TRANSLATION_CACHE TC
-                            WHERE (TC.POST_ID = P.POST_ID OR TC.ID = P.POST_ID)
+                            SELECT 1 FROM TRANSLATION_CACHE TC
+                            WHERE TC.POST_ID = P.POST_ID
                               AND UPPER(TC.TARGET_LANG) = 'JP'
-                              AND UPPER(TC.TRANSLATED) LIKE '%' || UPPER(#{keyword}) || '%'
+                              AND (
+                                  UPPER(TC.TRANSLATED) LIKE '%' || UPPER(#{keyword}) || '%'
+                                  OR UPPER(TC.ORIGINAL) LIKE '%' || UPPER(#{keyword}) || '%'
+                              )
                         )
-                        /* 2. 원본 글 본문/제목 매칭 */
                         OR UPPER(P.TITLE) LIKE '%' || UPPER(#{keyword}) || '%'
                         OR UPPER(P.CONTENT) LIKE '%' || UPPER(#{keyword}) || '%'
                     )
@@ -121,18 +105,19 @@
     </select>
 
     <select id="countPostInJapanese" resultType="int">
-        SELECT COUNT(*)
-        FROM POST P
+        SELECT COUNT(*) FROM POST P
         <where>
             P.TYPE = #{type}
             <if test="keyword != null and keyword != ''">
                 AND (
                     EXISTS (
-                        SELECT 1
-                        FROM TRANSLATION_CACHE TC
-                        WHERE (TC.POST_ID = P.POST_ID OR TC.ID = P.POST_ID)
+                        SELECT 1 FROM TRANSLATION_CACHE TC
+                        WHERE TC.POST_ID = P.POST_ID
                           AND UPPER(TC.TARGET_LANG) = 'JP'
-                          AND UPPER(TC.TRANSLATED) LIKE '%' || UPPER(#{keyword}) || '%'
+                          AND (
+                              UPPER(TC.TRANSLATED) LIKE '%' || UPPER(#{keyword}) || '%'
+                              OR UPPER(TC.ORIGINAL) LIKE '%' || UPPER(#{keyword}) || '%'
+                          )
                     )
                     OR UPPER(P.TITLE) LIKE '%' || UPPER(#{keyword}) || '%'
                     OR UPPER(P.CONTENT) LIKE '%' || UPPER(#{keyword}) || '%'
@@ -142,8 +127,7 @@
     </select>
 
     <select id="countPost" resultType="int">
-        SELECT COUNT(*)
-        FROM POST
+        SELECT COUNT(*) FROM POST
         <where>
             TYPE = #{type}
             <if test="keyword != null and keyword != ''">
@@ -155,30 +139,20 @@
 
     <select id="selectPostById" resultMap="postResultMap">
         SELECT
-            P.POST_ID,
-            P.TITLE,
-            P.CONTENT,
-            P.USER_NO,
-            P.TYPE,
+            P.POST_ID, P.TITLE, P.CONTENT, P.USER_NO, P.TYPE,
             U.USER_ID AS USERNAME,
             TO_CHAR(P.CREATE_DATE, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_AT,
-            P.VIEW_COUNT,
-            P.LIKE_COUNT,
+            P.VIEW_COUNT, P.LIKE_COUNT,
             (SELECT COUNT(*) FROM COMMENTS C WHERE C.POST_ID = P.POST_ID) AS COMMENT_COUNT,
-            (SELECT I.IMG_PATH
-             FROM POST_IMG I
-             WHERE I.POST_ID = P.POST_ID
-               AND I.IMG_LEVEL = 1
-               AND ROWNUM = 1) AS IMAGE_URL
+            (SELECT I.IMG_PATH FROM POST_IMG I
+             WHERE I.POST_ID = P.POST_ID AND I.IMG_LEVEL = 1 AND ROWNUM = 1) AS IMAGE_URL
         FROM POST P
         JOIN USERS U ON P.USER_NO = U.USER_NO
         WHERE P.POST_ID = #{postId}
     </select>
 
     <update id="updatePost">
-        UPDATE POST
-        SET TITLE = #{dto.title},
-            CONTENT = #{dto.content}
+        UPDATE POST SET TITLE = #{dto.title}, CONTENT = #{dto.content}
         WHERE POST_ID = #{postId}
     </update>
 
@@ -200,9 +174,7 @@
     </insert>
 
     <select id="selectImgByPostId" resultMap="imgResultMap">
-        SELECT * FROM POST_IMG
-        WHERE POST_ID = #{postId}
-        ORDER BY IMG_LEVEL ASC
+        SELECT * FROM POST_IMG WHERE POST_ID = #{postId} ORDER BY IMG_LEVEL ASC
     </select>
 
     <delete id="deleteImgByPostId">
@@ -227,6 +199,10 @@
 
     <delete id="deleteCommentByPostId">
         DELETE FROM COMMENTS WHERE POST_ID = #{postId}
+    </delete>
+
+    <delete id="deleteTranslationCacheByPostId" parameterType="long">
+        DELETE FROM TRANSLATION_CACHE WHERE POST_ID = #{postId}
     </delete>
 
 </mapper>

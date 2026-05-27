@@ -67,6 +67,13 @@ clientAxios.interceptors.response.use(
     const requestUrl = originalRequest?.url ?? "";
     const requestMethod = originalRequest?.method ?? "get";
 
+    // 🌟 [추가] 초기 유저 상태를 확인하는 /auth/me는 토큰이 없는 비로그인 상태일 때 
+    // 리프레시나 로그인 페이지 리다이렉트를 태우지 않고, 원본 에러를 그대로 reject 하여 
+    // UserInfoInitializer의 catch 블록에서 안전하게 처리하도록 방어합니다.
+    if (requestUrl.includes("/auth/me") && status === 401) {
+      return Promise.reject(error);
+    }
+
     const canRefresh =
       typeof window !== "undefined" &&
       status === 401 &&

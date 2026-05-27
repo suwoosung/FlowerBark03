@@ -29,4 +29,6 @@ public interface DiaryDao {
             @Param("diaryId") Long diaryId,
             @Param("userNo") Long userNo
     );
+
+	void deleteTranslationCacheByDiaryId(Long diaryId);
 }

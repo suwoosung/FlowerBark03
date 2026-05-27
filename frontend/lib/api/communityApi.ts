@@ -14,7 +14,8 @@ export interface GetPostListParams {
 }
 
 // 일본어 감지 함수
-const isJapanese = (text: string) => /[\u3040-\u30FF]/.test(text);
+const isJapanese = (text: string) =>
+  /[\u3040-\u30FF\u4E00-\u9FFF]/.test(text);
 
 const getBoardEndpoint = (type: BoardType = "1") =>
   type === "2" ? "/news" : "/community";

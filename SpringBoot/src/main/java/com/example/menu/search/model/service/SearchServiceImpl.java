@@ -7,8 +7,9 @@ import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation; // 🚨 트랜잭션 전파 속성을 위해 추가
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestTemplate;
 
 import com.example.menu.search.model.dto.SearchDTO;
 import com.example.menu.search.model.mapper.SearchMapper;
@@ -19,6 +20,10 @@ import com.example.menu.search.model.mapper.SearchMapper;
 public class SearchServiceImpl implements SearchService {
 
     private final SearchMapper searchMapper;
+
+    private final RestTemplate restTemplate = new RestTemplate();
+
+    private final String AI_SERVER_URL = "http://127.0.0.1:8000/translate";
 
     // =========================================================
     // 1. 한국어 검색
@@ -37,33 +42,44 @@ public class SearchServiceImpl implements SearchService {
     @Override
     public List<SearchDTO> executeUnifiedSearch(String keyword) {
 
-        log.debug("일본어 검색: {}", keyword);
+        log.info("일본어 통합 검색 요청 접수: {}", keyword);
 
         if (keyword == null || keyword.trim().length() < 2) {
             return List.of();
         }
 
         String trimmed = keyword.trim();
+        String koKeyword = "";
+        String retranslated = ""; // ← 추가: 입력을 한국어로 역번역 후 다시 일본어로 번역
+
+        try {
+            koKeyword = translateText(trimmed, "ja", "ko");
+            log.info("실시간 역번역 성공: [{}] -> [{}]", trimmed, koKeyword);
+
+            // ← 추가: 역번역된 한국어를 다시 일본어로 번역 (가타카나/히라가나 정규화)
+            if (koKeyword != null && !koKeyword.isBlank()) {
+                retranslated = translateText(koKeyword, "ko", "ja");
+                log.info("재번역 성공: [{}] -> [{}]", koKeyword, retranslated);
+            }
+        } catch (Exception e) {
+            log.error("AI 서버 역번역 통신 실패 (캐시 및 일어 조건으로 대체)", e);
+        }
 
         Map<String, Object> paramMap = new HashMap<>();
         paramMap.put("keyword", trimmed);
+        paramMap.put("koKeyword", koKeyword);
         paramMap.put("keywordKana", convertHiraganaToKatakana(trimmed));
         paramMap.put("keywordHira", convertKatakanaToHiragana(trimmed));
+        paramMap.put("retranslated", retranslated); // ← 추가
+        paramMap.put("retranslatedKana", convertHiraganaToKatakana(retranslated)); // ← 추가
+        paramMap.put("retranslatedHira", convertKatakanaToHiragana(retranslated)); // ← 추가
 
         return searchMapper.searchAllInJapanese(paramMap);
     }
 
     // =========================================================
-    // 3. 번역 캐시 저장 (독립 트랜잭션 REQUIRES_NEW 격리 완료)
+    // 3. 번역 캐시 저장 (독립 트랜잭션)
     // =========================================================
-    /**
-     * 🚨 [트랜잭션 완전 격리 해법]
-     * propagation = Propagation.REQUIRES_NEW 속성을 부여합니다.
-     * 호출한 부모(CommunityService)의 트랜잭션을 일시 정지(Suspend)시키고, 
-     * 본인만의 완전히 새로운 물리적 트랜잭션을 생성해 실행합니다.
-     * * 결과적으로 여기서 ORA-00001(유니크 에러)이 터져 롤백 낙인이 찍히더라도, 
-     * 본인 트랜잭션만 폭파되고 부모 트랜잭션(게시글 작성/수정)에는 아무런 영향을 주지 않습니다.
-     */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     @Override
     public void saveTranslationCache(
@@ -72,7 +88,6 @@ public class SearchServiceImpl implements SearchService {
             String targetLang,
             String type
     ) {
-
         log.info("번역 캐시 저장 요청 - type={}, postId={}", type, postId);
 
         if (originalText == null || originalText.trim().isEmpty()) {
@@ -80,30 +95,64 @@ public class SearchServiceImpl implements SearchService {
         }
 
         try {
-            String translatedText = "新しい投稿"; // TODO AI 번역
+            String trimmedOriginal = originalText.trim();
+            String translatedText = translateText(trimmedOriginal, "ko", "ja");
+
+            // ✅ 번역 실패 / 원문과 동일 / 일본어 미포함 시 저장 스킵
+            if (translatedText == null
+                    || translatedText.isBlank()
+                    || translatedText.equals(trimmedOriginal)
+                    || !containsJapanese(translatedText)) {
+                log.warn("번역 결과 유효하지 않음 - postId={}, 캐시 저장 스킵 (translated={})",
+                        postId, translatedText);
+                return;
+            }
 
             Map<String, Object> cacheMap = new HashMap<>();
-
-            /**
-             * 🔥 핵심 포인트
-             * postId = business key (PK 아님)
-             */
             cacheMap.put("postId", postId);
             cacheMap.put("type", type);
-            cacheMap.put("original", originalText);
+            cacheMap.put("original", trimmedOriginal);
             cacheMap.put("translated", translatedText.trim());
             cacheMap.put("targetLang", targetLang);
 
             searchMapper.insertTranslationCache(cacheMap);
+            log.info("번역 캐시 저장 완료 - postId={}, translated={}", postId, translatedText);
 
         } catch (Exception e) {
-            log.error("번역 캐시 저장 실패 (독립 트랜잭션 내 예외 발생)", e);
-            throw e; // 여기서 던진 예외는 CommunityService의 try-catch가 안전하게 흡수합니다.
+            log.error("번역 캐시 저장 중 예외 발생", e);
+            throw e;
         }
     }
 
     // =========================================================
-    // 일본어 변환 유틸
+    // 4. 공통 번역 메서드
+    // =========================================================
+    private String translateText(String text, String src, String target) {
+        try {
+            Map<String, String> requestBody = new HashMap<>();
+            requestBody.put("text", text);
+            requestBody.put("src", src);
+            requestBody.put("target", target);
+
+            log.info("번역 API 요청: {} -> {}, text={}", src, target, text);
+
+            @SuppressWarnings("unchecked")
+            Map<String, Object> response = restTemplate.postForObject(
+                    AI_SERVER_URL, requestBody, Map.class);
+
+            if (response != null && response.get("translatedText") != null) {
+                String result = response.get("translatedText").toString();
+                log.info("번역 API 응답: {}", result);
+                return result;
+            }
+        } catch (Exception e) {
+            log.error("번역 API 호출 실패: {} -> {}, text={}", src, target, text, e);
+        }
+        return "";
+    }
+
+    // =========================================================
+    // 5. 일본어 변환 유틸리티
     // =========================================================
     private String convertHiraganaToKatakana(String input) {
         if (input == null) return "";
@@ -125,5 +174,28 @@ public class SearchServiceImpl implements SearchService {
             else sb.append(c);
         }
         return sb.toString();
+    }
+
+    // =========================================================
+    // 6. 번역 조회
+    // =========================================================
+    @Override
+    public String getTranslation(Long postId, String targetLang) {
+        return searchMapper.selectTranslation(postId, targetLang);
+    }
+
+    // =========================================================
+    // 7. 일본어 포함 여부 검증
+    // =========================================================
+    private boolean containsJapanese(String text) {
+        if (text == null) return false;
+        for (char c : text.toCharArray()) {
+            if ((c >= '\u3040' && c <= '\u309F') || // 히라가나
+                (c >= '\u30A0' && c <= '\u30FF') || // 가타카나
+                (c >= '\u4E00' && c <= '\u9FFF')) {  // 한자 (CJK)
+                return true;
+            }
+        }
+        return false;
     }
 }

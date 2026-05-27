@@ -56,13 +56,27 @@
             LEFT JOIN POST_IMG img ON p.POST_ID = img.POST_ID AND img.IMG_LEVEL = 1
             LEFT JOIN TRANSLATION_CACHE tc
                 ON tc.POST_ID = p.POST_ID
-               AND tc.TYPE = 'COMMUNITY'
-               AND tc.TARGET_LANG = 'JP'
-            WHERE tc.TRANSLATED LIKE '%' || #{keyword} || '%'
-               OR tc.TRANSLATED LIKE '%' || #{keywordKana} || '%'
-               OR tc.TRANSLATED LIKE '%' || #{keywordHira} || '%'
-               OR p.TITLE LIKE '%' || #{keyword} || '%'
-               OR p.CONTENT LIKE '%' || #{keyword} || '%'
+               AND UPPER(tc.TARGET_LANG) = 'JP'
+            WHERE
+            <trim prefix="(" suffix=")" prefixOverrides="OR |AND ">
+                <if test="koKeyword != null and koKeyword != ''">
+                   p.TITLE LIKE '%' || #{koKeyword} || '%'
+                OR p.CONTENT LIKE '%' || #{koKeyword} || '%'
+                </if>
+
+                OR p.TITLE LIKE '%' || #{keyword} || '%'
+                OR p.CONTENT LIKE '%' || #{keyword} || '%'
+
+                OR tc.TRANSLATED LIKE '%' || #{keyword} || '%'
+                OR tc.TRANSLATED LIKE '%' || #{keywordKana} || '%'
+                OR tc.TRANSLATED LIKE '%' || #{keywordHira} || '%'
+
+                <if test="retranslated != null and retranslated != ''">
+                OR tc.TRANSLATED LIKE '%' || #{retranslated} || '%'
+                OR tc.TRANSLATED LIKE '%' || #{retranslatedKana} || '%'
+                OR tc.TRANSLATED LIKE '%' || #{retranslatedHira} || '%'
+                </if>
+            </trim>
 
             UNION ALL
 
@@ -79,13 +93,27 @@
             LEFT JOIN USERS u ON d.USER_NO = u.USER_NO
             LEFT JOIN TRANSLATION_CACHE tc
                 ON tc.POST_ID = d.DIARY_ID
-               AND tc.TYPE = 'DIARY'
-               AND tc.TARGET_LANG = 'JP'
-            WHERE tc.TRANSLATED LIKE '%' || #{keyword} || '%'
-               OR tc.TRANSLATED LIKE '%' || #{keywordKana} || '%'
-               OR tc.TRANSLATED LIKE '%' || #{keywordHira} || '%'
-               OR d.TITLE LIKE '%' || #{keyword} || '%'
-               OR d.CONTENT LIKE '%' || #{keyword} || '%'
+               AND UPPER(tc.TARGET_LANG) = 'JP'
+            WHERE
+            <trim prefix="(" suffix=")" prefixOverrides="OR |AND ">
+                <if test="koKeyword != null and koKeyword != ''">
+                   d.TITLE LIKE '%' || #{koKeyword} || '%'
+                OR d.CONTENT LIKE '%' || #{koKeyword} || '%'
+                </if>
+
+                OR d.TITLE LIKE '%' || #{keyword} || '%'
+                OR d.CONTENT LIKE '%' || #{keyword} || '%'
+
+                OR tc.TRANSLATED LIKE '%' || #{keyword} || '%'
+                OR tc.TRANSLATED LIKE '%' || #{keywordKana} || '%'
+                OR tc.TRANSLATED LIKE '%' || #{keywordHira} || '%'
+
+                <if test="retranslated != null and retranslated != ''">
+                OR tc.TRANSLATED LIKE '%' || #{retranslated} || '%'
+                OR tc.TRANSLATED LIKE '%' || #{retranslatedKana} || '%'
+                OR tc.TRANSLATED LIKE '%' || #{retranslatedHira} || '%'
+                </if>
+            </trim>
         )
         ORDER BY createDate DESC
     </select>
@@ -94,9 +122,9 @@
         MERGE INTO TRANSLATION_CACHE t
         USING DUAL
         ON (
-            DECODE(t.POST_ID, #{postId}, 1, 0) = 1
-            AND t.TYPE = UPPER(#{type})
-            AND t.TARGET_LANG = #{targetLang}
+            t.POST_ID = #{postId}
+            AND UPPER(t.TYPE) = UPPER(#{type})
+            AND UPPER(t.TARGET_LANG) = UPPER(#{targetLang})
         )
         WHEN MATCHED THEN
             UPDATE SET
@@ -117,8 +145,15 @@
                 UPPER(#{type}),
                 #{original},
                 #{translated},
-                #{targetLang}
+                UPPER(#{targetLang})
             )
     </insert>
+
+    <select id="selectTranslation" parameterType="map" resultType="string">
+        SELECT TRANSLATED
+        FROM TRANSLATION_CACHE
+        WHERE POST_ID = #{postId}
+          AND TARGET_LANG = #{targetLang}
+    </select>
 
 </mapper>

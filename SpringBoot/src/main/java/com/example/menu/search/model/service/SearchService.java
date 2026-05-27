@@ -13,4 +13,6 @@ public interface SearchService {
     
     // 게시글 등록 시 연동할 번역 캐시 빌드 및 저장 (💡 String type 추가됨)
     void saveTranslationCache(long postId, String originalText, String targetLang, String type);
+
+	String getTranslation(Long postId, String string);
 }

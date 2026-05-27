@@ -94,7 +94,7 @@ export default function MainPage() {
 
   // 💡 로그인 전 미들웨어 차단을 우회하기 위해 백엔드 API 서버로 직접 GET 요청을 보냅니다.
   useEffect(() => {
-    const fetchUrl = "/api/news?page=0&size=4&sort=Latest";
+    const fetchUrl = "/api/news?page=0&size=4&sort=Latest&lang=ko";
 
     fetch(fetchUrl, {
       method: "GET",
