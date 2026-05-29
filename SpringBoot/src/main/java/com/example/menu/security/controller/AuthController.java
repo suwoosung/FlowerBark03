@@ -5,6 +5,7 @@ import static com.example.menu.security.utils.CookieUtil.REFERSH_COOKIE;
 import static com.example.menu.security.utils.CookieUtil.ROLE_COOKIE;
 import static com.example.menu.security.utils.CookieUtil.createTokenCookie;
 
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.springframework.http.HttpHeaders;
@@ -13,16 +14,21 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.menu.security.model.dto.AuthDto.AuthResult;
 import com.example.menu.security.model.dto.AuthDto.LoginRequest;
 import com.example.menu.security.model.dto.AuthDto.SignupRequest;
 import com.example.menu.security.model.dto.AuthDto.User;
+import com.example.menu.security.model.dto.FindIdRequest;
+import com.example.menu.security.model.dto.FindIdResponse;
 import com.example.menu.security.model.provider.JWTProvider;
 import com.example.menu.security.model.service.AuthService;
 import com.example.menu.security.model.service.KakaoService;
@@ -202,11 +208,89 @@ public class AuthController {
 		return ResponseEntity.ok(user);
 	}
 	
+	@PostMapping("/find-id")
+	public ResponseEntity<?> findId(@RequestBody FindIdRequest req) {
+	    String cleanedPhone = req.getPhone().replaceAll("-", "");
+	    
+	    // 이 로그를 보고 콘솔에 찍힌 값과 DB 데이터를 1:1로 비교하세요!
+	    log.info("### 디버깅: 이름=[{}], 전화번호=[{}], 이메일=[{}]", 
+	             req.getName(), cleanedPhone, req.getEmail());
+
+	    String userId = service.findUserId(req.getName(), cleanedPhone, req.getEmail());
+
+	    if (userId == null) {
+	        log.error("### [에러] 검색된 결과 없음. 위 정보로 DB에서 쿼리를 다시 날려보세요.");
+	        return ResponseEntity.notFound().build(); 
+	    }
+	    return ResponseEntity.ok(new FindIdResponse(userId));
+	}
 	
+	// 아이디 중복확인
+	@GetMapping("/check-username")
+	public ResponseEntity<?> checkUsername(@RequestParam String username) {
+	    if (service.checkUsername(username)) {
+	        return ResponseEntity.status(409).body(Map.of("field", "username"));
+	    }
+	    return ResponseEntity.ok().build();
+	}
+
+	// 전화번호 중복확인
+	@GetMapping("/check-phone")
+	public ResponseEntity<?> checkPhone(@RequestParam String phone) {
+	    if (service.checkPhone(phone)) {
+	        return ResponseEntity.status(409).body(Map.of("field", "phone"));
+	    }
+	    return ResponseEntity.ok().build();
+	}
+
+	// 이메일 중복확인
+	@GetMapping("/check-email")
+	public ResponseEntity<?> checkEmail(@RequestParam String email) {
+	    if (service.checkEmail(email)) {
+	        return ResponseEntity.status(409).body(Map.of("field", "email"));
+	    }
+	    return ResponseEntity.ok().build();
+	}
 	
+	@DeleteMapping("/user")
+	public ResponseEntity<Void> deleteAccount(HttpServletRequest req) {
+	    String accessToken = CookieUtil.resolveAccessToken(req);
+	    Long userId = jwt.getUserId(accessToken, ACCESS_COOKIE);
+
+	    service.deleteAccount(userId);
+
+	    // 쿠키 만료 처리
+	    ResponseCookie access  = createTokenCookie(ACCESS_COOKIE,  "", 0);
+	    ResponseCookie refresh = createTokenCookie(REFERSH_COOKIE, "", 0);
+	    ResponseCookie roles   = createTokenCookie(ROLE_COOKIE,    "", 0);
+
+	    return ResponseEntity.noContent()
+	        .header(HttpHeaders.SET_COOKIE, access.toString())
+	        .header(HttpHeaders.SET_COOKIE, refresh.toString())
+	        .header(HttpHeaders.SET_COOKIE, roles.toString())
+	        .build();
+	}
 	
-	
-	
+	// 프로필 수정
+	@PutMapping("/user/profile")
+	public ResponseEntity<?> updateProfile(
+	    HttpServletRequest req,
+	    @RequestBody Map<String, String> body
+	) {
+	    String accessToken = CookieUtil.resolveAccessToken(req);
+	    if (accessToken == null) {
+	        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+	    }
+
+	    Long userId = jwt.getUserId(accessToken, ACCESS_COOKIE);
+	    String nickname = body.get("nickname");
+	    String phone = body.get("phone");
+	    String email = body.get("email");
+
+	    service.updateProfile(userId, nickname, phone, email);
+
+	    return ResponseEntity.ok().build();
+	}
 	
 }
 

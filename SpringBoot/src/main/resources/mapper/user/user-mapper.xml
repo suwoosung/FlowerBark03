@@ -1,36 +1,67 @@
 <?xml version="1.0" encoding="UTF-8"?>
-  <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
-      "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
-  <mapper namespace="com.example.menu.user.mapper.UserMapper">
+<mapper namespace="com.example.menu.user.mapper.UserMapper">
 
-    <!-- 닉네임 수정 -->
-    <update id="updateNickname">
-      UPDATE USERS
-     SET USER_NAME = #{nickname}
-     WHERE USER_NO = #{userId}
-   </update>
+	<!-- 닉네임 수정 -->
+	<update id="updateNickname">
+		UPDATE USERS
+		SET USER_NAME = #{nickname}
+		WHERE USER_NO = #{userId}
+	</update>
 
-   <!-- 회원 탈퇴 -->
-   <update id="deleteUser">
-     UPDATE USERS
-     SET USER_STATUS = 'INACTIVE'
-     WHERE USER_NO = #{userId}
-   </update>
+	<!-- 회원 탈퇴 -->
+	<update id="deleteUser">
+		UPDATE USERS
+		SET USER_STATUS = 'INACTIVE'
+		WHERE USER_NO = #{userId}
+	</update>
 
-   <!-- 비밀번호 조회 -->
-   <select id="findPasswordByUserId" resultType="String">
-     SELECT USER_PWD
-     FROM USER_CREDENTIALS
-     WHERE USER_NO = #{userId}
-   </select>
+	<!-- 비밀번호 조회 -->
+	<select id="findPasswordByUserId" resultType="String">
+		SELECT USER_PWD
+		FROM USER_CREDENTIALS
+		WHERE USER_NO = #{userId}
+	</select>
 
-   <!-- 비밀번호 변경 -->
-   <update id="updatePassword">
-     UPDATE USER_CREDENTIALS
-     SET USER_PWD    = #{password},
-         UPDATE_DATE = SYSTIMESTAMP
-     WHERE USER_NO = #{userId}
-   </update>
+	<!-- 비밀번호 변경 -->
+	<update id="updatePassword">
+		UPDATE USER_CREDENTIALS
+		SET USER_PWD = #{password},
+		UPDATE_DATE = SYSTIMESTAMP
+		WHERE USER_NO = #{userId}
+	</update>
 
- </mapper>
+	<!-- 이름 + 아이디로 USER_NO 조회 -->
+	<select id="findUserNoByNameAndUsername" resultType="Long">
+		SELECT USER_NO
+		FROM USERS
+		WHERE USER_NAME = #{name}
+		AND USER_ID = #{username}
+		AND USER_STATUS = 'ACTIVE'
+	</select>
+
+	<!-- 이메일로 USER_NO 조회 -->
+	<select id="findUserNoByEmail" resultType="Long">
+		SELECT USER_NO
+		FROM USERS
+		WHERE EMAIL = #{email}
+		AND USER_STATUS = 'ACTIVE'
+	</select>
+
+	<!-- 전화번호로 USER_NO 조회 -->
+	<select id="findUserNoByPhone" resultType="Long">
+		SELECT USER_NO
+		FROM USERS
+		WHERE PHONE = #{phone}
+		AND USER_STATUS = 'ACTIVE'
+	</select>
+
+	<!-- userId로 이메일 조회 -->
+	<select id="findEmailByUserId" resultType="String">
+		SELECT EMAIL
+		FROM USERS
+		WHERE USER_NO = #{userId}
+	</select>
+
+</mapper>

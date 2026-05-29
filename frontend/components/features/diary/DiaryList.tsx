@@ -9,46 +9,27 @@ import Footer from "@/components/common/Footer";
 import clientAxios from "@/lib/clientAxios";
 import { RootState } from "@/store/store";
 import { Diary } from "@/types/diary";
+import { applyFixedTranslations, LANGUAGE_CHANGE_EVENT } from "@/lib/uiTranslations";
+import { translateRealtimeNodes } from "@/lib/realtimeTranslate";
 
-// ✅ 기존 데이터 파라미터 명세 그대로 유지
 const WEATHER_EMOJI: Record<string, string> = {
-  sunny: "☀️",
-  cloudy: "☁️",
-  rainy: "🌧️",
-  snowy: "❄️",
-  windy: "🌬️",
+  sunny: "☀️", cloudy: "☁️", rainy: "🌧️", snowy: "❄️", windy: "🌬️",
 };
 
 const WEATHER_LABEL: Record<string, string> = {
-  sunny: "맑음",
-  cloudy: "흐림",
-  rainy: "비",
-  snowy: "눈",
-  windy: "바람",
+  sunny: "맑음", cloudy: "흐림", rainy: "비", snowy: "눈", windy: "바람",
 };
 
 const MOOD_EMOJI: Record<string, string> = {
-  happy: "😊",
-  sad: "😢",
-  angry: "😠",
-  excited: "🥳",
-  tired: "😴",
-  anxious: "😰",
+  happy: "😊", sad: "😢", angry: "😠", excited: "🥳", tired: "😴", anxious: "😰",
 };
 
 const MOOD_LABEL: Record<string, string> = {
-  happy: "행복",
-  sad: "슬픔",
-  angry: "화남",
-  excited: "신남",
-  tired: "피곤",
-  anxious: "불안",
+  happy: "행복", sad: "슬픔", angry: "화남", excited: "신남", tired: "피곤", anxious: "불안",
 };
 
 export default function DiaryList() {
   const router = useRouter();
-  
-  // ✅ 마이페이지 및 게시판에서 검증된 Redux auth 구조 동기화
   const { isLoggedIn } = useSelector((state: RootState) => state.auth);
 
   const [diaries, setDiaries] = useState<Diary[]>([]);
@@ -58,7 +39,6 @@ export default function DiaryList() {
   const fetchDiaries = useCallback(async () => {
     setLoading(true);
     setError("");
-
     try {
       const { data } = await clientAxios.get<Diary[]>("/diaries");
       setDiaries(data);
@@ -79,6 +59,35 @@ export default function DiaryList() {
     }
   }, [fetchDiaries, isLoggedIn]);
 
+  // ✅ 언어 초기 적용 + 이벤트 리스너
+  useEffect(() => {
+    const savedLang = localStorage.getItem("preferred_lang") === "JP" ? "JP" : "KR";
+
+    applyFixedTranslations(savedLang);
+    if (savedLang === "JP") translateRealtimeNodes(savedLang);
+
+    const handleLangChange = (e: Event) => {
+      const lang = (e as CustomEvent).detail?.lang;
+      if (lang) {
+        applyFixedTranslations(lang);
+        translateRealtimeNodes(lang);
+      }
+    };
+
+    window.addEventListener(LANGUAGE_CHANGE_EVENT, handleLangChange);
+    return () => window.removeEventListener(LANGUAGE_CHANGE_EVENT, handleLangChange);
+  }, []);
+
+  // ✅ 일기 목록 로드 후 번역 재적용
+  useEffect(() => {
+    if (diaries.length === 0) return;
+    const savedLang = localStorage.getItem("preferred_lang") === "JP" ? "JP" : "KR";
+    setTimeout(() => {
+      applyFixedTranslations(savedLang);
+      translateRealtimeNodes(savedLang);
+    }, 100);
+  }, [diaries]);
+
   return (
     <div className="flex min-h-screen flex-col bg-[#fdfaf5]">
       <Header />
@@ -89,15 +98,11 @@ export default function DiaryList() {
             <h1 className="text-2xl font-bold text-gray-900" data-i18n="myDiary">
               내 일기
             </h1>
-            <p
-              className="mt-1 text-sm text-gray-500"
-              data-i18n="diaryDescription"
-            >
+            <p className="mt-1 text-sm text-gray-500" data-i18n="diaryDescription">
               로그인한 계정으로 작성한 일기만 표시됩니다.
             </p>
           </div>
 
-          {/* ✅ [버튼 노출 제어] 로그인한 사용자에게만 일기 쓰기 권한 할당 */}
           {isLoggedIn && (
             <button
               type="button"
@@ -110,19 +115,12 @@ export default function DiaryList() {
           )}
         </div>
 
-        {/* 🚨 비로그인 유저 예외 차단 안내 화면 */}
         {!isLoggedIn ? (
           <div className="rounded-lg border border-dashed border-gray-200 bg-white p-10 text-center">
-            <p
-              className="font-semibold text-gray-800"
-              data-i18n="loginRequired"
-            >
+            <p className="font-semibold text-gray-800" data-i18n="loginRequired">
               로그인이 필요합니다.
             </p>
-            <p
-              className="mt-2 text-sm text-gray-500"
-              data-i18n="diaryLoginDescription"
-            >
+            <p className="mt-2 text-sm text-gray-500" data-i18n="diaryLoginDescription">
               일기는 개인 기록이므로 로그인 후 확인할 수 있습니다.
             </p>
             <button
@@ -134,10 +132,7 @@ export default function DiaryList() {
             </button>
           </div>
         ) : loading ? (
-          <div
-            className="py-20 text-center text-sm text-gray-500"
-            data-i18n="loading"
-          >
+          <div className="py-20 text-center text-sm text-gray-500" data-i18n="loading">
             불러오는 중...
           </div>
         ) : error ? (
@@ -149,10 +144,7 @@ export default function DiaryList() {
             <p className="font-semibold text-gray-800" data-i18n="noDiaries">
               아직 작성한 일기가 없습니다.
             </p>
-            <p
-              className="mt-2 text-sm text-gray-500"
-              data-i18n="firstDiaryHint"
-            >
+            <p className="mt-2 text-sm text-gray-500" data-i18n="firstDiaryHint">
               첫 기록을 남겨보세요.
             </p>
             <button
@@ -172,18 +164,14 @@ export default function DiaryList() {
                 onClick={() => router.push(`/diary/${diary.diaryId}`)}
                 className="flex min-h-44 flex-col rounded-lg border border-gray-100 bg-white p-5 text-left shadow-sm transition hover:border-green-200 hover:shadow-md"
               >
-                {/* 날짜 */}
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-gray-400">
                     {diary.createdAt.slice(0, 10)}
                   </span>
                 </div>
 
-                {/* 날씨 + 기분 영역 */}
                 {(diary.weather || diary.mood) && (
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    
-                    {/* 날씨 칩 영역 */}
                     {diary.weather && (
                       <span className="flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-xs text-blue-600">
                         <span translate="no" className="select-none">
@@ -195,7 +183,6 @@ export default function DiaryList() {
                       </span>
                     )}
 
-                    {/* 기분 칩 영역 */}
                     {diary.mood && (
                       <span className="flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 text-xs text-green-600">
                         <span translate="no" className="select-none">

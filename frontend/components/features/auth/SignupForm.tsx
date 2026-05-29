@@ -1,305 +1,326 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
-
 import clientAxios from "@/lib/clientAxios";
 
-export default function Signup() {
+import {
+  getSavedLanguage,
+  t,
+  LANGUAGE_CHANGE_EVENT,
+  type Language,
+} from "@/lib/uiTranslations";
 
+type CheckStatus = "idle" | "checking" | "ok" | "fail";
+
+export default function Signup() {
   const router = useRouter();
+  const [lang, setLang] = useState<Language>(getSavedLanguage());
 
   const [form, setForm] = useState({
     name: "",
     username: "",
     password: "",
     passwordConfirm: "",
+    phone: "",
     emailId: "",
     emailDomain: "naver.com",
   });
 
-  const [error, setError] = useState("");
-  const [isCheckingId, setIsCheckingId] = useState(false);
+  const [errors, setErrors] = useState({
+    username: "",
+    phone: "",
+    email: "",
+    password: "",
+  });
+
+  // 아이디만 중복확인 버튼 상태
+  const [usernameStatus, setUsernameStatus] = useState<CheckStatus>("idle");
+
   const [loading, setLoading] = useState(false);
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
-  ) => {
+  useEffect(() => {
+    const handler = () => setLang(getSavedLanguage());
+    window.addEventListener(LANGUAGE_CHANGE_EVENT, handler);
+    return () => window.removeEventListener(LANGUAGE_CHANGE_EVENT, handler);
+  }, []);
 
-    setForm((prev) => ({
-      ...prev,
-      [e.target.name]: e.target.value,
-    }));
+  // =========================
+  // phone format
+  // =========================
+  const formatPhone = (v: string) => {
+    const n = v.replace(/[^0-9]/g, "");
+    if (n.length < 4) return n;
+    if (n.length < 8) return n.replace(/(\d{3})(\d+)/, "$1-$2");
+    return n.replace(/(\d{3})(\d{4})(\d+)/, "$1-$2-$3");
   };
 
-  const checkUsername = () => {
-
-    setIsCheckingId(true);
-
-    setTimeout(() => {
-      setIsCheckingId(false);
-    }, 1000);
-  };
-
-  const handleSubmit = async (
-    e: React.FormEvent
-  ) => {
-
-    e.preventDefault();
-
-    setError("");
-
-    // 비밀번호 확인
-    if (form.password !== form.passwordConfirm) {
-
-      setError("비밀번호가 일치하지 않습니다.");
-
+  // =========================
+  // 아이디 중복확인 (버튼 클릭 시만)
+  // =========================
+  const checkUsername = async () => {
+    if (!form.username.trim()) {
+      setErrors((p) => ({ ...p, username: "아이디를 입력하세요." }));
       return;
     }
 
-    // 빈값 체크
-    if (
-      !form.name ||
-      !form.username ||
-      !form.password
-    ) {
+    setUsernameStatus("checking");
 
-      setError("모든 항목을 입력해주세요.");
+    try {
+      await clientAxios.get(`/auth/check-username?username=${form.username}`);
+      setUsernameStatus("ok");
+      setErrors((p) => ({ ...p, username: "" }));
+    } catch {
+      setUsernameStatus("fail");
+      setErrors((p) => ({ ...p, username: "이미 존재하는 아이디입니다." }));
+    }
+  };
 
+  // =========================
+  // handle change — API 호출 없음
+  // =========================
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
+    const { name, value } = e.target;
+
+    // 아이디 수정 시 중복확인 초기화
+    if (name === "username") {
+      setUsernameStatus("idle");
+    }
+
+    // 에러 초기화
+    if (name === "emailId" || name === "emailDomain") {
+      setErrors((p) => ({ ...p, email: "" }));
+    } else {
+      setErrors((p) => ({ ...p, [name]: "" }));
+    }
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: name === "phone" ? formatPhone(value) : value,
+    }));
+  };
+
+  // =========================
+  // submit — 전화번호/이메일 중복은 서버 409로만 처리
+  // =========================
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    setErrors({ username: "", phone: "", email: "", password: "" });
+
+    // 아이디 중복확인 강제
+    if (usernameStatus !== "ok") {
+      setErrors((p) => ({ ...p, username: "아이디 중복확인을 완료해주세요." }));
+      return;
+    }
+
+    if (form.password !== form.passwordConfirm) {
+      setErrors((p) => ({ ...p, password: t("passwordMismatch", lang) }));
       return;
     }
 
     try {
-
       setLoading(true);
 
-      // 이메일 조합
-      const email =
-        `${form.emailId}@${form.emailDomain}`;
+      const email = `${form.emailId}@${form.emailDomain}`;
 
-      // 백엔드 전송
-      const response = await clientAxios.post(
-        "/auth/signup",
-        {
-          userId: form.username,
-          password: form.password,
-          name: form.name,
-          email: email,
-        }
-      );
+      await clientAxios.post("/auth/signup", {
+        userId: form.username,
+        password: form.password,
+        name: form.name,
+        phone: form.phone.replace(/-/g, ""),
+        email,
+      });
 
-      console.log("회원가입 성공", response.data);
-
-      alert("회원가입이 완료되었습니다.");
-
+      alert(t("signupSuccess", lang));
       router.push("/login");
-
     } catch (err: any) {
+      const field = err.response?.data?.field;
+      const status = err.response?.status;
 
-      console.error("회원가입 실패", err);
-
-      if (err.response?.status === 409) {
-
-        setError("이미 존재하는 아이디입니다.");
-
+      if (status === 409) {
+        if (field === "username") setErrors((p) => ({ ...p, username: t("duplicateUsername", lang) }));
+        //if (field === "phone")    setErrors((p) => ({ ...p, phone: t("duplicatePhone", lang) }));
+        if (field === "email")    setErrors((p) => ({ ...p, email: t("duplicateEmail", lang) }));
       } else {
-
-        setError("회원가입 중 오류가 발생했습니다.");
+        setErrors((p) => ({ ...p, password: t("signupError", lang) }));
       }
-
     } finally {
-
       setLoading(false);
     }
   };
 
+  // =========================
+  // 아이디 버튼 UI
+  // =========================
+  const statusText = (s: CheckStatus) => {
+    if (s === "checking") return t("checking", lang);
+    if (s === "ok")       return "✓ 사용 가능";
+    if (s === "fail")     return "✗ 사용 불가";
+    return "중복확인";
+  };
+
+  const statusStyle = (s: CheckStatus) => {
+    const base = "h-12 px-4 text-sm font-bold border transition whitespace-nowrap";
+    if (s === "ok")       return `${base} bg-green-50 border-green-500 text-green-700`;
+    if (s === "fail")     return `${base} bg-red-50 border-red-500 text-red-700`;
+    if (s === "checking") return `${base} bg-gray-50 border-gray-400 text-gray-500`;
+    return `${base} bg-white border-gray-400 text-black hover:bg-gray-50`;
+  };
+
   return (
-
     <div className="min-h-screen flex flex-col bg-[#fdfaf5] w-full">
-
       <Header />
 
       <main className="flex flex-1 items-center justify-center p-10">
-
-        {/* BOX */}
-        <section className="relative flex h-[600px] w-full max-w-[1100px] flex-col bg-white shadow-2xl px-16 py-12">
+        <section className="relative flex h-[720px] w-full max-w-[1100px] flex-col bg-white shadow-2xl px-16 py-12">
 
           <h2 className="mb-10 text-4xl font-bold">
-            회원가입
+            {t("signup", lang)}
           </h2>
 
-          <form
-            onSubmit={handleSubmit}
-            className="flex flex-col gap-5"
-          >
+          <form onSubmit={handleSubmit} className="flex flex-col gap-6">
 
             {/* NAME */}
-            <div className="grid grid-cols-[120px_1fr] items-center gap-4">
-
-              <label className="text-xl font-bold">
-                이름 :
-              </label>
-
+            <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+              <label>{t("nameLabel", lang)}</label>
               <input
                 name="name"
                 value={form.name}
                 onChange={handleChange}
-                className="h-12 bg-[#eeeeee] px-4 border border-gray-300"
+                className="h-12 border px-4 bg-[#eee]"
               />
-
             </div>
 
-            {/* ID */}
-            <div className="grid grid-cols-[120px_1fr] items-center gap-4">
-
-              <label className="text-xl font-bold">
-                아이디 :
-              </label>
-
-              <div className="flex gap-2">
-
-                <input
-                  name="username"
-                  value={form.username}
-                  onChange={handleChange}
-                  className="h-12 flex-1 bg-[#eeeeee] px-4 border border-gray-300"
-                />
-
-                <button
-                  type="button"
-                  onClick={checkUsername}
-                  disabled={isCheckingId}
-                  className="h-12 bg-[#666] px-4 text-white text-sm font-bold hover:bg-black disabled:bg-gray-400"
-                >
-                  {isCheckingId
-                    ? "확인 중.."
-                    : "중복 확인"}
-                </button>
-
+            {/* ID + 중복확인 버튼 */}
+            <div className="grid grid-cols-[140px_1fr] items-start gap-4">
+              <label className="h-12 flex items-center">{t("idLabel", lang)}</label>
+              <div className="flex flex-col gap-1">
+                <div className="flex gap-2">
+                  <input
+                    name="username"
+                    value={form.username}
+                    onChange={handleChange}
+                    className="h-12 flex-1 border px-4 bg-[#eee]"
+                  />
+                  <button
+                    type="button"
+                    onClick={checkUsername}
+                    disabled={usernameStatus === "checking"}
+                    className={statusStyle(usernameStatus)}
+                  >
+                    {statusText(usernameStatus)}
+                  </button>
+                </div>
+                {errors.username && (
+                  <p className="text-red-500 text-sm">{errors.username}</p>
+                )}
               </div>
-
             </div>
 
             {/* PASSWORD */}
-            <div className="grid grid-cols-[120px_1fr] items-center gap-4">
-
-              <label className="text-xl font-bold">
-                비밀번호 :
-              </label>
-
+            <div className="grid grid-cols-[140px_1fr] items-center gap-4">
+              <label>{t("passwordLabel", lang)}</label>
               <input
                 type="password"
                 name="password"
                 value={form.password}
                 onChange={handleChange}
-                className="h-12 bg-[#eeeeee] px-4 border border-gray-300"
+                className="h-12 border px-4 bg-[#eee]"
               />
-
             </div>
 
             {/* CONFIRM */}
-            <div className="grid grid-cols-[120px_1fr] items-center gap-4">
-
-              <label className="text-xl font-bold">
-                비밀번호 확인 :
-              </label>
-
-              <input
-                type="password"
-                name="passwordConfirm"
-                value={form.passwordConfirm}
-                onChange={handleChange}
-                className="h-12 bg-[#eeeeee] px-4 border border-gray-300"
-              />
-
+            <div className="grid grid-cols-[140px_1fr] items-start gap-4">
+              <label className="h-12 flex items-center">{t("passwordConfirmLabel", lang)}</label>
+              <div className="flex flex-col gap-1">
+                <input
+                  type="password"
+                  name="passwordConfirm"
+                  value={form.passwordConfirm}
+                  onChange={handleChange}
+                  className="h-12 border px-4 bg-[#eee]"
+                />
+                {errors.password && (
+                  <p className="text-red-500 text-sm">{errors.password}</p>
+                )}
+              </div>
             </div>
 
-            {error && (
-              <p className="text-sm text-red-500">
-                {error}
-              </p>
-            )}
-
-            {/* EMAIL */}
-            <div className="grid grid-cols-[120px_1fr] items-center gap-4">
-
-              <label className="text-xl font-bold">
-                이메일 :
-              </label>
-
-              <div className="flex items-center gap-2">
-
+            {/* PHONE — 버튼 없음, 서버 409 처리 */}
+            <div className="grid grid-cols-[140px_1fr] items-start gap-4">
+              <label className="h-12 flex items-center">{t("phoneLabel", lang)}</label>
+              <div className="flex flex-col gap-1">
                 <input
-                  name="emailId"
-                  value={form.emailId}
+                  name="phone"
+                  value={form.phone}
                   onChange={handleChange}
-                  className="h-12 flex-1 bg-[#eeeeee] px-4 border border-gray-300"
+                  placeholder="010-0000-0000"
+                  className="h-12 border px-4 bg-[#eee]"
                 />
-
-                <span>@</span>
-
-                <select
-                  name="emailDomain"
-                  value={form.emailDomain}
-                  onChange={handleChange}
-                  className="h-12 w-[180px] bg-[#eeeeee] px-4 border border-gray-300"
-                >
-                  <option value="naver.com">
-                    naver.com
-                  </option>
-
-                  <option value="gmail.com">
-                    gmail.com
-                  </option>
-
-                  <option value="daum.net">
-                    daum.net
-                  </option>
-
-                  <option value="direct">
-                    직접 입력
-                  </option>
-
-                </select>
-
+                {errors.phone && (
+                  <p className="text-red-500 text-sm">{errors.phone}</p>
+                )}
               </div>
+            </div>
 
+            {/* EMAIL — 버튼 없음, 서버 409 처리 */}
+            <div className="grid grid-cols-[140px_1fr] items-start gap-4">
+              <label className="h-12 flex items-center">{t("emailLabel", lang)}</label>
+              <div className="flex flex-col gap-1">
+                <div className="flex gap-2 items-center">
+                  <input
+                    name="emailId"
+                    value={form.emailId}
+                    onChange={handleChange}
+                    className="h-12 flex-1 border px-4 bg-[#eee] min-w-0"
+                  />
+                  <span>@</span>
+                  <select
+                    name="emailDomain"
+                    value={form.emailDomain}
+                    onChange={handleChange}
+                    className="h-12 border px-2 bg-[#eee]"
+                  >
+                    <option value="naver.com">naver.com</option>
+                    <option value="gmail.com">gmail.com</option>
+                    <option value="daum.net">daum.net</option>
+                  </select>
+                </div>
+                {errors.email && (
+                  <p className="text-red-500 text-sm">{errors.email}</p>
+                )}
+              </div>
+            </div>
+
+            {/* BUTTONS */}
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => router.back()}
+                className="h-12 flex-1 border border-gray-400 bg-white text-gray-700 font-bold hover:bg-gray-50 transition"
+              >
+                {t("cancel", lang)}
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="h-12 flex-[2] bg-black text-white font-bold disabled:opacity-50 transition"
+              >
+                {loading ? t("signingUp", lang) : t("signup", lang)}
+              </button>
             </div>
 
           </form>
-
-          {/* BUTTON BAR */}
-          <div className="absolute bottom-0 left-0 flex w-full items-center justify-center gap-4 bg-[#888] py-5">
-
-            <button
-              onClick={handleSubmit}
-              disabled={loading}
-              className="bg-[#2f2f2f] px-8 py-2 font-bold text-white hover:bg-black disabled:bg-gray-400"
-            >
-              {loading
-                ? "가입중..."
-                : "회원가입"}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => router.push("/login")}
-              className="bg-white px-8 py-2 font-bold text-gray-700 border hover:bg-gray-100"
-            >
-              가입취소
-            </button>
-
-          </div>
-
         </section>
-
       </main>
 
       <Footer />
-
     </div>
   );
 }

@@ -12,11 +12,11 @@ public class AuthDto {
 	@Data
 	@NoArgsConstructor
 	@AllArgsConstructor
-	public static class LoginRequest{
-	    private String userId;
-	    private String password;
+	public static class LoginRequest {
+		private String userId;
+		private String password;
 	}
-	
+
 	@Data
 	@NoArgsConstructor
 	@AllArgsConstructor
@@ -26,28 +26,32 @@ public class AuthDto {
 		private String refreshToken;
 		private User user;
 	}
-	
+
 	@Data
 	@NoArgsConstructor
 	@AllArgsConstructor
 	@Builder
 	public static class User {
-	    private Long id;
-	    private String userId;
-	    private String email;
-	    private String password;
-	    private String name;
-	    private String profile;
-	    private String providerUserId;
-	    private List<String> roles;
-	    
-	    // 🔄 프론트엔드 마이페이지 및 리덕스 동기화를 위한 별명 필드 (DB의 USER_NAME 매핑)
-	    private String nickname;
-	    
-	    // 👑 프론트엔드 게시판 권한 방어(일반 1 / 관리자 2 구분)를 위한 권한 ID
-	    private Integer roleId;
+
+		private Long id;
+		private String userId;
+		private String email;
+
+		// 기존 유지
+		private String password;
+		private String name;
+
+		// ✅ 추가: 전화번호
+		private String phone;
+
+		private String profile;
+		private String providerUserId;
+		private List<String> roles;
+
+		private String nickname;
+		private Integer roleId;
 	}
-	
+
 	@Data
 	@NoArgsConstructor
 	@AllArgsConstructor
@@ -56,7 +60,7 @@ public class AuthDto {
 		private Long userId;
 		private String password;
 	}
-	
+
 	@Data
 	@NoArgsConstructor
 	@AllArgsConstructor
@@ -65,7 +69,7 @@ public class AuthDto {
 		private Long userId;
 		private List<String> roles;
 	}
-	
+
 	@Data
 	@NoArgsConstructor
 	@AllArgsConstructor
@@ -77,15 +81,30 @@ public class AuthDto {
 		private String provider;
 		private String providerUserId;
 	}
-	
+
 	@Data
 	@NoArgsConstructor
 	@AllArgsConstructor
 	@Builder
 	public static class SignupRequest {
-	    private String userId;
+
+		private String userId;
+		private String email;
+		private String name;
+
+		// ✅ 추가: 전화번호
+		private String phone;
+
+		private String password;
+	}
+	
+	@Data
+	@NoArgsConstructor
+	@AllArgsConstructor
+	@Builder
+	public static class UpdateProfileRequest {
+	    private String nickname;
 	    private String email;
-	    private String name;
-	    private String password;
+	    private String phone;
 	}
 }

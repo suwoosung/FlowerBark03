@@ -7,9 +7,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.example.menu.security.exception.DuplicateFieldException;
 import com.example.menu.security.model.dao.AuthDao;
 import com.example.menu.security.model.dto.AuthDto.AuthResult;
-import com.example.menu.security.model.dto.AuthDto.LoginRequest;
 import com.example.menu.security.model.dto.AuthDto.SignupRequest;
 import com.example.menu.security.model.dto.AuthDto.User;
 import com.example.menu.security.model.dto.AuthDto.UserAuthority;
@@ -24,131 +24,223 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Slf4j
 public class AuthService {
-	
-	private final AuthDao authDao;
-	private final PasswordEncoder encoder; // bean객체 securityConfig에만들기
-	private final KakaoService service;
-	private final JWTProvider jwt;
-	
-	
-	public boolean existsByUserId(String userId) {
 
-		User user = authDao.findUserByUserIdByLogin(userId);
+    private final AuthDao authDao;
+    private final PasswordEncoder encoder;
+    private final KakaoService service;
+    private final JWTProvider jwt;
 
-	    return user != null;
-	}
+    // =========================
+    // 로그인 존재 여부 확인
+    // =========================
+    public boolean existsByUserId(String userId) {
+        User user = authDao.findUserByUserIdByLogin(userId);
+        return user != null;
+    }
 
+    // =========================
+    // 로그인
+    // =========================
+    public AuthResult login(String userId, String password) {
 
-	public AuthResult login(String userId, String password) {
-		// 1. 사용자 정보 조회
-		User user = authDao.findUserByUserIdByLogin(userId);
-		
-		if(!encoder.matches(password, user.getPassword())) {
-			throw new BadCredentialsException("비밀번호가 일치하지 않습니다.");
-		}
-		
-		// 2) 토큰발급
-		String accessToken = jwt.createAccessToken(user.getId() , 30);
-		String refreshToken = jwt.createRefreshToken(user.getId(), 7);
-		
-		User userNoPassword = User.builder()
-		        .id(user.getId())
-		        .userId(user.getUserId())
-		        .email(user.getEmail())
-		        .profile(user.getProfile())
-		        .name(user.getName())
-		        .roles(user.getRoles())
-		        .roleId(user.getRoleId())  // ✅ 추가
-	            .nickname(user.getNickname())  // ✅ 추가
-		        .build();
-		
-		return AuthResult.builder()
-				.accessToken(accessToken)
-				.refreshToken(refreshToken)
-				.user(userNoPassword)
-				.build();
-	}
+        User user = authDao.findUserByUserIdByLogin(userId);
 
-	@Transactional
-	public AuthResult signup(SignupRequest req) {
-		 System.out.println("[SIGNUP REQUEST] userId = " + req.getUserId());
-		
+        if (user == null) {
+            throw new BadCredentialsException("사용자가 존재하지 않습니다.");
+        }
 
-	    String userId = req.getUserId();
+        if (!encoder.matches(password, user.getPassword())) {
+            throw new BadCredentialsException("비밀번호가 일치하지 않습니다.");
+        }
 
-	    String email = req.getEmail();
+        String accessToken = jwt.createAccessToken(user.getId(), 30);
+        String refreshToken = jwt.createRefreshToken(user.getId(), 7);
 
-	    String name = req.getName();
+        User userNoPassword = User.builder()
+                .id(user.getId())
+                .userId(user.getUserId())
+                .email(user.getEmail())
+                .profile(user.getProfile())
+                .name(user.getName())
+                .roles(user.getRoles())
+                .roleId(user.getRoleId())
+                .nickname(user.getNickname())
+                .phone(user.getPhone())
+                .build();
 
-	    String password = req.getPassword();
+        return AuthResult.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .user(userNoPassword)
+                .build();
+    }
 
-	    User user = User.builder()
-	            .userId(userId)
-	            .email(email)
-	            .name(name)
-	            .build();
+    // =========================
+    // 회원가입
+    // =========================
+    @Transactional
+    public AuthResult signup(SignupRequest req) {
 
-	    authDao.insertNormalUser(user);
+        System.out.println("[SIGNUP REQUEST] userId = " + req.getUserId());
 
-	    UserCredential cred = UserCredential.builder()
-	            .userId(user.getId())
-	            .password(encoder.encode(password))
-	            .build();
+        // 아이디 중복
+        if (authDao.existsByUserId(req.getUserId())) {
+            throw new DuplicateFieldException(
+                    "username",
+                    "이미 존재하는 아이디입니다."
+            );
+        }
 
-	    authDao.insertCred(cred);
+        // 전화번호 정리
+        String cleanPhone = null;
 
-	    UserAuthority auth = UserAuthority.builder()
-	            .userId(user.getId())
-	            .roles(List.of("ROLE_USER"))
-	            .build();
+        if (req.getPhone() != null && !req.getPhone().isBlank()) {
+            cleanPhone = req.getPhone().replace("-", "");
 
-	    authDao.insertUserRole(auth);
+            // 전화번호 중복
+            if (authDao.existsByPhone(cleanPhone)) {
+                throw new DuplicateFieldException(
+                        "phone",
+                        "이미 등록된 전화번호입니다."
+                );
+            }
+        }
 
-	    String accessToken =
-	            jwt.createAccessToken(user.getId(), 30);
+        // 이메일 중복
+        if (req.getEmail() != null &&
+            !req.getEmail().isBlank() &&
+            !req.getEmail().startsWith("@")) {
 
-	    String refreshToken =
-	            jwt.createRefreshToken(user.getId(), 7);
+            if (authDao.existsByEmail(req.getEmail())) {
+                throw new DuplicateFieldException(
+                        "email",
+                        "이미 등록된 이메일입니다."
+                );
+            }
+        }
 
-	    user = authDao.findUserByUserId(user.getId());
-	    
+        User user = User.builder()
+                .userId(req.getUserId())
+                .email(req.getEmail())
+                .name(req.getName())
+                .phone(cleanPhone)
+                .build();
 
-	    return AuthResult.builder()
-	            .accessToken(accessToken)
-	            .refreshToken(refreshToken)
-	            .user(user)
-	            .build();
-	}
+        authDao.insertNormalUser(user);
 
+        UserCredential cred = UserCredential.builder()
+                .userId(user.getId())
+                .password(encoder.encode(req.getPassword()))
+                .build();
 
-	public AuthResult refreshByCookie(String refreshCookie) {
-		Long userId = jwt.getUserId(refreshCookie, CookieUtil.REFERSH_COOKIE);
-		User user = authDao.findUserByUserId(userId);
-		
-		String accessToken = jwt.createAccessToken(userId, 30);
-		
-		return AuthResult.builder()
-				.accessToken(accessToken)
-				.user(user)
-				.build();
-	}
+        authDao.insertCred(cred);
 
-	public User findUserByUserId(Long userId) {
-		return authDao.findUserByUserId(userId);
-	}
+        UserAuthority auth = UserAuthority.builder()
+                .userId(user.getId())
+                .roles(List.of("ROLE_USER"))
+                .build();
 
+        authDao.insertUserRole(auth);
 
-	public String getKakaoAccessToken(Long userId) {
-		return authDao.getKakaoAccessToken(userId);
-	}
+        String accessToken = jwt.createAccessToken(user.getId(), 30);
+        String refreshToken = jwt.createRefreshToken(user.getId(), 7);
 
+        user = authDao.findUserByUserId(user.getId());
+
+        return AuthResult.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .user(user)
+                .build();
+    }
+
+    // =========================
+    // 토큰 재발급
+    // =========================
+    public AuthResult refreshByCookie(String refreshCookie) {
+
+        Long userId = jwt.getUserId(refreshCookie, CookieUtil.REFERSH_COOKIE);
+
+        User user = authDao.findUserByUserId(userId);
+
+        String accessToken = jwt.createAccessToken(userId, 30);
+
+        return AuthResult.builder()
+                .accessToken(accessToken)
+                .user(user)
+                .build();
+    }
+
+    // =========================
+    // 사용자 조회
+    // =========================
+    public User findUserByUserId(Long userId) {
+        return authDao.findUserByUserId(userId);
+    }
+
+    // =========================
+    // 카카오 토큰 조회
+    // =========================
+    public String getKakaoAccessToken(Long userId) {
+        return authDao.getKakaoAccessToken(userId);
+    }
+
+    // =========================
+    // 아이디 찾기
+    // =========================
+    public String findUserId(String name, String phone, String email) {
+        return authDao.findUserId(name, phone, email);
+    }
+
+    // =========================
+    // 중복확인
+    // =========================
+    public boolean checkUsername(String userId) {
+        return authDao.existsByUserId(userId);
+    }
+
+    public boolean checkPhone(String phone) {
+        return authDao.existsByPhone(phone);
+    }
+
+    public boolean checkEmail(String email) {
+        return authDao.existsByEmail(email);
+    }
+
+    // =========================
+    // 회원 탈퇴
+    // =========================
+    @Transactional
+    public void deleteAccount(Long userId) {
+
+        authDao.deleteUserCredentials(userId);
+
+        authDao.deleteUserIdentities(userId);
+
+        authDao.deleteUserGame(userId);
+
+        authDao.deleteUser(userId);
+    }
+
+    // =========================
+    // 프로필 수정
+    // =========================
+    public void updateProfile(
+            Long userId,
+            String nickname,
+            String phone,
+            String email
+    ) {
+
+        String cleanPhone = phone != null
+                ? phone.replace("-", "")
+                : null;
+
+        authDao.updateProfile(
+                userId,
+                nickname,
+                cleanPhone,
+                email
+        );
+    }
 }
-
-
-
-
-
-
-
-
-

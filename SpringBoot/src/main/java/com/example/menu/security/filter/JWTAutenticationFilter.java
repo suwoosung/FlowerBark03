@@ -117,31 +117,43 @@ public class JWTAutenticationFilter extends OncePerRequestFilter {
 	}
 
 	private boolean isJwtBypassPath(String requestURI, String servletPath, String method) {
-		return matchesAny(requestURI, servletPath,
-				"/uploads",
-				"/api/uploads",
-				"/auth/login",
-				"/api/auth/login",
-				"/auth/signup",
-				"/api/auth/signup",
-				"/auth/logout",
-				"/api/auth/logout",
-				"/auth/refresh",
-				"/api/auth/refresh",
-				"/oauth2",
-				"/api/oauth2",
-				"/login",
-				"/api/login",
-				"/error",
-				"/api/error",
-				"/translate",
-				"/api/translate")
-				|| ("GET".equalsIgnoreCase(method)
-						&& matchesAny(requestURI, servletPath,
-								"/news",
-								"/api/news",
-								"/community",
-								"/api/community"));
+	    return matchesAny(requestURI, servletPath,
+	            "/uploads",
+	            "/api/uploads",
+
+	            "/auth/login",
+	            "/api/auth/login",
+
+	            "/auth/signup",
+	            "/api/auth/signup",
+
+	            "/auth/logout",
+	            "/api/auth/logout",
+
+	            "/auth/refresh",
+	            "/api/auth/refresh",
+
+	            // ✅ 추가 (아이디/비밀번호 찾기)
+	            "/auth/find-id",
+	            "/api/auth/find-id",
+	            "/auth/find-password",
+	            "/api/auth/find-password",
+
+	            "/oauth2",
+	            "/api/oauth2",
+	            "/login",
+	            "/api/login",
+	            "/error",
+	            "/api/error",
+	            "/translate",
+	            "/api/translate"
+	    )
+	    || ("GET".equalsIgnoreCase(method)
+	            && matchesAny(requestURI, servletPath,
+	                    "/news",
+	                    "/api/news",
+	                    "/community",
+	                    "/api/community"));
 	}
 
 	private boolean matchesAny(String requestURI, String servletPath, String... prefixes) {

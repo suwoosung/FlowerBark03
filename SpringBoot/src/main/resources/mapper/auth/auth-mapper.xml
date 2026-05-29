@@ -5,132 +5,133 @@
 
 <mapper namespace="auth">
 
-    <resultMap id="UserResult"
-               type="com.example.menu.security.model.dto.AuthDto$User">
-
+    <resultMap id="UserResult" type="com.example.menu.security.model.dto.AuthDto$User">
         <id property="id" column="ID"/>
-
-        <result property="userId"   column="USER_ID"/>
-        <result property="email"    column="EMAIL"/>
-        <result property="name"     column="NAME"/>
-        <result property="nickname" column="NAME"/>     <!-- ✅ 추가 -->
+        <result property="userId" column="USER_ID"/>
+        <result property="email" column="EMAIL"/>
+        <result property="name" column="NAME"/>
+        <result property="phone" column="PHONE"/>
+        <result property="nickname" column="NAME"/>
         <result property="password" column="PASSWORD"/>
-        <result property="profile"  column="PROFILE"/>
-        <result property="roleId"   column="ROLE_ID"/>  <!-- ✅ 추가 -->
-
+        <result property="profile" column="PROFILE"/>
+        <result property="roleId" column="ROLE_ID"/>
         <collection property="roles" ofType="java.lang.String">
             <result column="AUTHORITY"/>
         </collection>
-
     </resultMap>
 
     <select id="findUserByUserIdString" resultMap="UserResult">
-        SELECT
-            U.USER_NO   AS ID,
-            U.USER_ID   AS USER_ID,
-            U.EMAIL     AS EMAIL,
-            U.USER_NAME AS NAME,
-            U.ROLE_ID   AS ROLE_ID,    <!-- ✅ 추가 -->
-            UC.USER_PWD AS PASSWORD,
-            R.ROLE_NAME AS AUTHORITY
+        SELECT U.USER_NO AS ID, U.USER_ID AS USER_ID, U.EMAIL AS EMAIL, 
+               U.USER_NAME AS NAME, U.PHONE AS PHONE, U.ROLE_ID AS ROLE_ID, 
+               UC.USER_PWD AS PASSWORD, R.ROLE_NAME AS AUTHORITY
         FROM USERS U
         LEFT JOIN USER_CREDENTIALS UC ON U.USER_NO = UC.USER_NO
-        LEFT JOIN ROLE R              ON U.ROLE_ID = R.ROLE_ID
-        WHERE UPPER(U.USER_ID) = UPPER(#{userId})
-          AND U.USER_STATUS = 'ACTIVE'
+        LEFT JOIN ROLE R ON U.ROLE_ID = R.ROLE_ID
+        WHERE UPPER(U.USER_ID) = UPPER(#{userId}) AND U.USER_STATUS = 'ACTIVE'
     </select>
 
     <select id="findUserByUserId" resultMap="UserResult">
-        SELECT
-            U.USER_NO   AS ID,
-            U.USER_ID   AS USER_ID,
-            U.EMAIL     AS EMAIL,
-            U.USER_NAME AS NAME,
-            U.ROLE_ID   AS ROLE_ID,    <!-- ✅ 추가 -->
-            UC.USER_PWD AS PASSWORD,
-            R.ROLE_NAME AS AUTHORITY
+        SELECT U.USER_NO AS ID, U.USER_ID AS USER_ID, U.EMAIL AS EMAIL, 
+               U.USER_NAME AS NAME, U.PHONE AS PHONE, U.ROLE_ID AS ROLE_ID, 
+               UC.USER_PWD AS PASSWORD, R.ROLE_NAME AS AUTHORITY
         FROM USERS U
         LEFT JOIN USER_CREDENTIALS UC ON U.USER_NO = UC.USER_NO
-        LEFT JOIN ROLE R              ON U.ROLE_ID = R.ROLE_ID
-        WHERE U.USER_NO = #{userId}
-          AND U.USER_STATUS = 'ACTIVE'
+        LEFT JOIN ROLE R ON U.ROLE_ID = R.ROLE_ID
+        WHERE U.USER_NO = #{userId} AND U.USER_STATUS = 'ACTIVE'
     </select>
 
     <select id="findUserByUserIdByLogin" resultMap="UserResult">
-        SELECT
-            U.USER_NO   AS ID,
-            U.USER_ID   AS USER_ID,
-            U.EMAIL     AS EMAIL,
-            U.USER_NAME AS NAME,
-            U.ROLE_ID   AS ROLE_ID,    <!-- ✅ 추가 -->
-            UC.USER_PWD AS PASSWORD,
-            R.ROLE_NAME AS AUTHORITY
+        SELECT U.USER_NO AS ID, U.USER_ID AS USER_ID, U.EMAIL AS EMAIL, 
+               U.USER_NAME AS NAME, U.PHONE AS PHONE, U.ROLE_ID AS ROLE_ID, 
+               UC.USER_PWD AS PASSWORD, R.ROLE_NAME AS AUTHORITY
         FROM USERS U
         LEFT JOIN USER_CREDENTIALS UC ON U.USER_NO = UC.USER_NO
-        LEFT JOIN ROLE R              ON U.ROLE_ID = R.ROLE_ID
-        WHERE UPPER(U.USER_ID) = UPPER(#{userId})
-          AND U.USER_STATUS = 'ACTIVE'
+        LEFT JOIN ROLE R ON U.ROLE_ID = R.ROLE_ID
+        WHERE UPPER(U.USER_ID) = UPPER(#{userId}) AND U.USER_STATUS = 'ACTIVE'
     </select>
 
     <select id="findUserByProvider" resultMap="UserResult">
-        SELECT
-            U.USER_NO   AS ID,
-            U.USER_ID   AS USER_ID,
-            U.EMAIL     AS EMAIL,
-            U.USER_NAME AS NAME,
-            U.ROLE_ID   AS ROLE_ID,    <!-- ✅ 추가 -->
-            R.ROLE_NAME AS AUTHORITY
+        SELECT U.USER_NO AS ID, U.USER_ID AS USER_ID, U.EMAIL AS EMAIL, 
+               U.USER_NAME AS NAME, U.PHONE AS PHONE, U.ROLE_ID AS ROLE_ID, 
+               R.ROLE_NAME AS AUTHORITY
         FROM USERS U
         LEFT JOIN USER_IDENTITIES UI ON U.USER_NO = UI.USER_NO
-        LEFT JOIN ROLE R             ON U.ROLE_ID = R.ROLE_ID
-        WHERE UI.PROVIDER = #{provider}
-          AND UI.PROVIDER_USER_NO = #{providerUserId}
+        LEFT JOIN ROLE R ON U.ROLE_ID = R.ROLE_ID
+        WHERE UI.PROVIDER = #{provider} AND UI.PROVIDER_USER_NO = #{providerUserId} 
           AND U.USER_STATUS = 'ACTIVE'
     </select>
 
+    <select id="findUserId" resultType="string">
+    SELECT USER_ID
+    FROM (
+        SELECT USER_ID
+        FROM USERS
+        WHERE REPLACE(USER_NAME, ' ', '') = #{name}
+          AND REPLACE(PHONE, '-', '') = #{phone}
+          AND EMAIL = #{email}
+          AND USER_STATUS = 'ACTIVE'
+        ORDER BY CREATE_DATE DESC 
+    )
+    WHERE ROWNUM = 1
+	</select>
+    
     <insert id="insertNormalUser">
-        <selectKey keyProperty="id" resultType="long" order="BEFORE">
-            SELECT SEQ_USER_NO.NEXTVAL FROM DUAL
-        </selectKey>
-        INSERT INTO USERS (USER_NO, USER_ID, USER_NAME, EMAIL, CREATE_DATE, ROLE_ID, USER_LAN)
-        VALUES (#{id}, #{userId}, #{name}, #{email}, SYSTIMESTAMP, 1, 0)
+        <selectKey keyProperty="id" resultType="long" order="BEFORE">SELECT SEQ_USER_NO.NEXTVAL FROM DUAL</selectKey>
+        INSERT INTO USERS (USER_NO, USER_ID, USER_NAME, EMAIL, PHONE, CREATE_DATE, ROLE_ID, USER_LAN) 
+        VALUES (#{id}, #{userId}, #{name}, #{email}, #{phone}, SYSTIMESTAMP, 1, 0)
     </insert>
 
     <insert id="insertUser">
-        <selectKey keyProperty="id" resultType="long" order="BEFORE">
-            SELECT SEQ_USER_NO.NEXTVAL FROM DUAL
-        </selectKey>
-        INSERT INTO USERS (USER_NO, USER_ID, USER_NAME, EMAIL, CREATE_DATE, ROLE_ID, USER_LAN)
-        VALUES (#{id}, #{userId}, #{name}, #{email}, SYSTIMESTAMP, 1, 0)
+        <selectKey keyProperty="id" resultType="long" order="BEFORE">SELECT SEQ_USER_NO.NEXTVAL FROM DUAL</selectKey>
+        INSERT INTO USERS (USER_NO, USER_ID, USER_NAME, EMAIL, PHONE, CREATE_DATE, ROLE_ID, USER_LAN) 
+        VALUES (#{id}, #{userId}, #{name}, #{email}, #{phone}, SYSTIMESTAMP, 1, 0)
     </insert>
 
     <insert id="insertCred">
-        INSERT INTO USER_CREDENTIALS (USER_NO, USER_PWD, UPDATE_DATE)
+        INSERT INTO USER_CREDENTIALS (USER_NO, USER_PWD, UPDATE_DATE) 
         VALUES (#{userId}, #{password}, SYSTIMESTAMP)
     </insert>
 
-    <insert id="insertUserRole">
+    <update id="insertUserRole">
         UPDATE USERS SET ROLE_ID = 1 WHERE USER_NO = #{userId}
-    </insert>
+    </update>
 
     <insert id="insertUserIdentities">
-        INSERT INTO USER_IDENTITIES (IDEN_NO, USER_NO, PROVIDER, PROVIDER_USER_NO, CONNECT_DATE)
+        INSERT INTO USER_IDENTITIES (IDEN_NO, USER_NO, PROVIDER, PROVIDER_USER_NO, CONNECT_DATE) 
         VALUES (SEQ_IDEN_NO.NEXTVAL, #{userId}, #{provider}, #{providerUserId}, SYSDATE)
     </insert>
 
     <update id="updateUserIdentities">
-        UPDATE USER_IDENTITIES
-        SET CONNECT_DATE = CURRENT_TIMESTAMP
-        WHERE PROVIDER = #{provider}
-          AND PROVIDER_USER_NO = #{providerUserId}
+        UPDATE USER_IDENTITIES SET CONNECT_DATE = CURRENT_TIMESTAMP 
+        WHERE PROVIDER = #{provider} AND PROVIDER_USER_NO = #{providerUserId}
     </update>
 
     <insert id="insertOAuthUser">
-        <selectKey keyProperty="id" resultType="long" order="BEFORE">
-            SELECT SEQ_USER_NO.NEXTVAL FROM DUAL
-        </selectKey>
-        INSERT INTO USERS (USER_NO, USER_ID, USER_NAME, EMAIL, CREATE_DATE, ROLE_ID, USER_LAN)
-        VALUES (#{id}, #{userId}, #{name}, #{email}, SYSTIMESTAMP, 1, 0)
+        <selectKey keyProperty="id" resultType="long" order="BEFORE">SELECT SEQ_USER_NO.NEXTVAL FROM DUAL</selectKey>
+        INSERT INTO USERS (USER_NO, USER_ID, USER_NAME, EMAIL, PHONE, CREATE_DATE, ROLE_ID, USER_LAN) 
+        VALUES (#{id}, #{userId}, #{name}, #{email}, #{phone}, SYSTIMESTAMP, 1, 0)
     </insert>
+
+    <select id="existsByUserId" parameterType="string" resultType="boolean">
+        SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END FROM USERS WHERE USER_ID = #{userId} AND USER_STATUS = 'ACTIVE'
+    </select>
+
+    <select id="existsByPhone" parameterType="string" resultType="boolean">
+        SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END FROM USERS WHERE PHONE = #{phone} AND USER_STATUS = 'ACTIVE'
+    </select>
+
+    <select id="existsByEmail" parameterType="string" resultType="boolean">
+        SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END FROM USERS WHERE EMAIL = #{email} AND USER_STATUS = 'ACTIVE'
+    </select>
+
+    <delete id="deleteUserCredentials">DELETE FROM USER_CREDENTIALS WHERE USER_NO = #{userId}</delete>
+    <delete id="deleteUserIdentities">DELETE FROM USER_IDENTITIES WHERE USER_NO = #{userId}</delete>
+    <delete id="deleteUserGame">DELETE FROM USER_GAME WHERE USER_NO = #{userId}</delete>
+    <delete id="deleteUser">DELETE FROM USERS WHERE USER_NO = #{userId}</delete>
+
+    <update id="updateProfile">
+        UPDATE USERS SET USER_NAME = #{nickname}, PHONE = #{phone}, EMAIL = #{email}
+        WHERE USER_NO = #{userId} AND USER_STATUS = 'ACTIVE'
+    </update>
 
 </mapper>

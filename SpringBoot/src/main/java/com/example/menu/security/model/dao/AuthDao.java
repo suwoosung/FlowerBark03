@@ -65,10 +65,52 @@ public class AuthDao {
 	public void insertOAuthUser(User user) {
 	    session.insert("auth.insertOAuthUser", user);
 	}
-	
-	
-	
 
+	public String findUserId(String name, String phone, String email) {
+	    return session.selectOne(
+	        "auth.findUserId",
+	        Map.of(
+	            "name", name,
+	            "phone", phone,
+	            "email", email
+	        )
+	    );
+	}
+	
+	public boolean existsByUserId(String userId) {
+	    return session.selectOne("auth.existsByUserId", userId);
+	}
+
+	public boolean existsByPhone(String phone) {
+	    return session.selectOne("auth.existsByPhone", phone);
+	}
+
+	public boolean existsByEmail(String email) {
+	    return session.selectOne("auth.existsByEmail", email);
+	}
+	
+	public void deleteUserCredentials(Long userId) {
+	    session.delete("auth.deleteUserCredentials", userId);
+	}
+
+	public void deleteUserIdentities(Long userId) {
+	    session.delete("auth.deleteUserIdentities", userId);
+	}
+
+	public void deleteUserGame(Long userId) {
+	    session.delete("auth.deleteUserGame", userId);
+	}
+
+	public void deleteUser(Long userId) {
+	    session.delete("auth.deleteUser", userId);
+	}
+	
+	public void updateProfile(Long userId, String nickname, String phone, String email) {
+	    session.update("auth.updateProfile",
+	        Map.of("userId", userId, "nickname", nickname, "phone", phone, "email", email)
+	    );
+	}
+	
 }
 
 

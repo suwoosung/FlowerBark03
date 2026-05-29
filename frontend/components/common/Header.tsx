@@ -1,15 +1,19 @@
 "use client";
 
 import { useAuth } from "@/hook/useAuth";
+import { translateRealtimeNodes } from "@/lib/realtimeTranslate";
 import {
+  applyFixedTranslations,
   getSavedLanguage,
   LANGUAGE_CHANGE_EVENT,
   setSavedLanguage,
   t,
 } from "@/lib/uiTranslations";
+import { Role } from "@/types/role";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 // ✅ 히라가나 → 가타카나 변환
 const toKatakana = (str: string) =>
@@ -25,18 +29,43 @@ const toHiragana = (str: string) =>
 
 export default function Header() {
   const { isLoggedIn, user, logout } = useAuth();
-  const router = useRouter();
-  const isAdmin = user?.roles?.includes("ROLE_ADMIN") ?? false;
-  const [keyword, setKeyword] = useState("");
-  const [currentLang, setCurrentLang] = useState<"KR" | "JP">(getSavedLanguage);
 
-  const translatePage = (targetLang: "KR" | "JP") => {
+  const router = useRouter();
+
+  // ✅ enum 기반 관리자 체크
+  const isAdmin = user?.roleId === Role.ROLE_ADMIN;
+
+  const [keyword, setKeyword] = useState("");
+
+  const [currentLang, setCurrentLang] = useState<"KR" | "JP">(
+    getSavedLanguage
+  );
+
+  const translatePage = async (targetLang: "KR" | "JP") => {
     setSavedLanguage(targetLang);
     setCurrentLang(targetLang);
+
+    // 고정 UI 번역 적용
+    applyFixedTranslations(targetLang);
+
+    // 실시간 노드 번역 적용
+    await translateRealtimeNodes(targetLang);
+
     window.dispatchEvent(
-      new CustomEvent(LANGUAGE_CHANGE_EVENT, { detail: { lang: targetLang } })
+      new CustomEvent(LANGUAGE_CHANGE_EVENT, {
+        detail: { lang: targetLang },
+      })
     );
   };
+
+  // 페이지 로드 시(혹은 인증 상태 변화 시) 언어 상태 복원/적용을 위한 useEffect 추가
+  useEffect(() => {
+    const savedLang = getSavedLanguage();
+    if (savedLang === "JP") {
+      applyFixedTranslations(savedLang);
+      translateRealtimeNodes(savedLang);
+    }
+  }, []);
 
   const pageMap: Record<string, string> = {
     // 헤더 nav (한국어)
@@ -44,10 +73,13 @@ export default function Header() {
     "센터 소개": "/intro",
     "센터": "/intro",
     "소개": "/intro",
+
     "사업소개": "/business",
     "사업 소개": "/business",
     "사업": "/business",
+
     "게시판": "/community",
+
     "이용안내": "/guide",
     "이용 안내": "/guide",
     "이용": "/guide",
@@ -57,9 +89,12 @@ export default function Header() {
     "センター紹介": "/intro",
     "センター": "/intro",
     "紹介": "/intro",
+
     "事業紹介": "/business",
     "事業": "/business",
+
     "掲示板": "/community",
+
     "利用案内": "/guide",
     "案内": "/guide",
 
@@ -67,10 +102,13 @@ export default function Header() {
     "せんたーしょうかい": "/intro",
     "せんたー": "/intro",
     "しょうかい": "/intro",
+
     "じぎょうしょうかい": "/business",
     "じぎょう": "/business",
+
     "けいじばん": "/community",
     "けいじ": "/community",
+
     "りようあんない": "/guide",
     "りよう": "/guide",
     "あんない": "/guide",
@@ -79,14 +117,18 @@ export default function Header() {
     "커뮤니티": "/community",
     "커뮤": "/community",
     "게시글": "/community",
+
     "일기": "/diary",
     "AI일기": "/diary",
     "AI 일기": "/diary",
+
     "뉴스": "/community?tab=news",
     "소식": "/community?tab=news",
+
     "게임": "/game",
     "미니게임": "/game",
     "미니": "/game",
+
     "챗봇": "/counseling",
     "AI챗봇": "/counseling",
     "AI 챗봇": "/counseling",
@@ -97,12 +139,16 @@ export default function Header() {
     "コミュニティ": "/community",
     "コミュ": "/community",
     "投稿": "/community",
+
     "日記": "/diary",
     "AI日記": "/diary",
+
     "ニュース": "/community?tab=news",
     "お知らせ": "/community?tab=news",
+
     "ゲーム": "/game",
     "ミニゲーム": "/game",
+
     "チャットボット": "/counseling",
     "AIチャット": "/counseling",
     "相談": "/counseling",
@@ -110,10 +156,14 @@ export default function Header() {
     // 서비스 (히라가나)
     "こみゅにてぃ": "/community",
     "こみゅ": "/community",
+
     "にっき": "/diary",
+
     "にゅーす": "/community?tab=news",
+
     "げーむ": "/game",
     "みにげーむ": "/game",
+
     "ちゃっとぼっと": "/counseling",
     "そうだん": "/counseling",
 
@@ -122,50 +172,71 @@ export default function Header() {
     "마이": "/mypage",
     "내정보": "/mypage",
     "내 정보": "/mypage",
+
     "로그인": "/login",
+
     "회원가입": "/signup",
     "회원": "/signup",
+
     "관리자": "/admin/dashboard",
 
     // 사용자 (가타카나)
     "マイページ": "/mypage",
     "マイ": "/mypage",
     "自分の情報": "/mypage",
+
     "ログイン": "/login",
+
     "会員登録": "/signup",
+
     "管理者": "/admin/dashboard",
 
     // 사용자 (히라가나)
     "まいぺーじ": "/mypage",
     "まい": "/mypage",
+
     "じぶんのじょうほう": "/mypage",
+
     "ろぐいん": "/login",
     "ろぐ": "/login",
+
     "かいいんとうろく": "/signup",
     "かいいん": "/signup",
+
     "かんりしゃ": "/admin/dashboard",
     "かんり": "/admin/dashboard",
   };
 
   const handleSearch = () => {
     const trimmed = keyword.trim();
-    if (!trimmed || trimmed.length < 2) return; // ✅ 2글자 미만 무시
+
+    // ✅ 2글자 미만 무시
+    if (!trimmed || trimmed.length < 2) return;
 
     const asKatakana = toKatakana(trimmed);
+
     const asHiragana = toHiragana(trimmed);
 
     const matched = Object.entries(pageMap).find(([key]) => {
       const keyKatakana = toKatakana(key);
+
       const keyHiragana = toHiragana(key);
 
       return (
-        key.includes(trimmed)                    || trimmed.includes(key)                    ||
-        key.includes(asKatakana)                 || asKatakana.includes(key)                 ||
-        key.includes(asHiragana)                 || asHiragana.includes(key)                 ||
-        keyKatakana.includes(trimmed)            || trimmed.includes(keyKatakana)            ||
-        keyHiragana.includes(trimmed)            || trimmed.includes(keyHiragana)            ||
-        keyKatakana.includes(asKatakana)         || asKatakana.includes(keyKatakana)         ||
-        keyHiragana.includes(asHiragana)         || asHiragana.includes(keyHiragana)
+        key.includes(trimmed) ||
+        trimmed.includes(key) ||
+        key.includes(asKatakana) ||
+        asKatakana.includes(key) ||
+        key.includes(asHiragana) ||
+        asHiragana.includes(key) ||
+        keyKatakana.includes(trimmed) ||
+        trimmed.includes(keyKatakana) ||
+        keyHiragana.includes(trimmed) ||
+        trimmed.includes(keyHiragana) ||
+        keyKatakana.includes(asKatakana) ||
+        asKatakana.includes(keyKatakana) ||
+        keyHiragana.includes(asHiragana) ||
+        asHiragana.includes(keyHiragana)
       );
     });
 
@@ -187,30 +258,44 @@ export default function Header() {
       <div className="flex items-center pl-6 text-2xl font-bold text-black">
         <Link href="/" className="flex items-center gap-2">
           <span className="text-pink-400">🌸</span>
+
           <span data-i18n="siteName">꽃멍이</span>
         </Link>
       </div>
 
       {/* CENTER NAV */}
       <nav className="flex gap-10 text-[16px] font-bold text-gray-700">
-        <Link href="/intro" data-i18n="navIntro">센터 소개</Link>
-        <Link href="/business" data-i18n="navBusiness">사업 소개</Link>
-        <Link href="/community" data-i18n="navCommunity">게시판</Link>
-        <Link href="/guide" data-i18n="navGuide">이용 안내</Link>
+        <Link href="/intro" data-i18n="navIntro">
+          센터 소개
+        </Link>
+
+        <Link href="/business" data-i18n="navBusiness">
+          사업 소개
+        </Link>
+
+        <Link href="/community" data-i18n="navCommunity">
+          게시판
+        </Link>
+
+        <Link href="/guide" data-i18n="navGuide">
+          이용 안내
+        </Link>
       </nav>
 
       {/* RIGHT */}
       <div className="flex items-center gap-5 pr-6">
-
         {/* SEARCH */}
         <div className="flex items-center rounded-full border border-gray-300 bg-white px-3 py-1">
           <input
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-            placeholder={currentLang === "JP" ? "検索語を入力" : "검색어 입력"}
+            placeholder={
+              currentLang === "JP" ? "検索語を入力" : "검색어 입력"
+            }
             className="w-[180px] bg-transparent text-sm outline-none"
           />
+
           <button
             onClick={handleSearch}
             className="ml-2 text-sm font-bold text-blue-500 hover:text-blue-700"
@@ -224,22 +309,21 @@ export default function Header() {
           <button
             onClick={() => translatePage("KR")}
             disabled={currentLang === "KR"}
-            className={`px-4 py-1 transition ${
-              currentLang === "KR"
-                ? "bg-pink-400 text-white"
-                : "text-gray-600 hover:bg-pink-50"
-            }`}
+            className={`px-4 py-1 transition ${currentLang === "KR"
+              ? "bg-pink-400 text-white"
+              : "text-gray-600 hover:bg-pink-50"
+              }`}
           >
             {t("langKorean", currentLang)}
           </button>
+
           <button
             onClick={() => translatePage("JP")}
             disabled={currentLang === "JP"}
-            className={`border-l px-4 py-1 transition ${
-              currentLang === "JP"
-                ? "bg-pink-400 text-white"
-                : "text-gray-600 hover:bg-pink-50"
-            }`}
+            className={`border-l px-4 py-1 transition ${currentLang === "JP"
+              ? "bg-pink-400 text-white"
+              : "text-gray-600 hover:bg-pink-50"
+              }`}
           >
             {t("langJapanese", currentLang)}
           </button>
@@ -249,6 +333,7 @@ export default function Header() {
         <div className="flex items-center gap-3">
           {isLoggedIn ? (
             <>
+              {/* 관리자 메뉴 */}
               {isAdmin && (
                 <button
                   onClick={() => router.push("/admin/dashboard")}
@@ -257,22 +342,32 @@ export default function Header() {
                   {t("adminMenu", currentLang)}
                 </button>
               )}
+
+              {/* 마이페이지 */}
               <button
                 onClick={() => router.push("/mypage")}
-                className="text-sm text-black font-semibold hover:text-blue-600 transition"
+                className="text-sm font-semibold text-black transition hover:text-blue-600"
               >
-                <strong>{user?.nickname ?? user?.email ?? t("defaultUser", currentLang)}</strong>
+                <strong>
+                  {user?.nickname ??
+                    user?.email ??
+                    t("defaultUser", currentLang)}
+                </strong>
+
                 {currentLang === "JP" ? "さん" : "님"}
               </button>
+
+              {/* 로그아웃 */}
               <button onClick={logout}>
                 {t("logout", currentLang)}
               </button>
             </>
           ) : (
-            <Link href="/login">{t("login", currentLang)}</Link>
+            <Link href="/login">
+              {t("login", currentLang)}
+            </Link>
           )}
         </div>
-
       </div>
     </header>
   );

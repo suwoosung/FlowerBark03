@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
+import { applyFixedTranslations, LANGUAGE_CHANGE_EVENT } from "@/lib/uiTranslations";
+import { translateRealtimeNodes } from "@/lib/realtimeTranslate";
 
 interface NewsPost {
   postId: number;
@@ -88,32 +90,50 @@ export default function MainPage() {
   const [currentBanner, setCurrentBanner] = useState(0);
   const [newsList, setNewsList] = useState<NewsPost[]>([]);
 
-  // 💡 백엔드 기본 서버 주소
   const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081").replace(/\/+$/, "");
   const BACKEND_BASE = apiBase.endsWith("/api") ? apiBase.slice(0, -4) : apiBase;
 
-  // 💡 로그인 전 미들웨어 차단을 우회하기 위해 백엔드 API 서버로 직접 GET 요청을 보냅니다.
+  // ✅ useEffect 1: 뉴스 fetch + 언어 이벤트 리스너
   useEffect(() => {
-    const fetchUrl = "/api/news?page=0&size=4&sort=Latest&lang=ko";
+    const savedLang = localStorage.getItem("preferred_lang") === "JP" ? "JP" : "KR";
 
-    fetch(fetchUrl, {
+    fetch("/api/news?page=0&size=4&sort=Latest&lang=ko", {
       method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: { "Content-Type": "application/json" },
     })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP 에러! 상태코드: ${res.status}`);
         return res.json();
       })
       .then((data) => {
-        // 백엔드 Page 객체 대응 (data.content가 없으면 전체 데이터 매핑)
         setNewsList(data.content ?? data ?? []);
+        setTimeout(() => {
+          applyFixedTranslations(savedLang);
+          translateRealtimeNodes(savedLang);
+        }, 100);
       })
-      .catch((err) => {
-        console.error("뉴스 데이터를 가져오는 중 오류가 발생했습니다:", err);
-      });
+      .catch((err) => console.error("뉴스 데이터를 가져오는 중 오류:", err));
+
+    const handleLangChange = (e: Event) => {
+      const lang = (e as CustomEvent).detail?.lang;
+      if (lang) {
+        applyFixedTranslations(lang);
+        translateRealtimeNodes(lang);
+      }
+    };
+
+    window.addEventListener(LANGUAGE_CHANGE_EVENT, handleLangChange);
+    return () => window.removeEventListener(LANGUAGE_CHANGE_EVENT, handleLangChange);
   }, []);
+
+  // ✅ useEffect 2: 배너 전환 시 번역 재적용
+  useEffect(() => {
+    const savedLang = localStorage.getItem("preferred_lang") === "JP" ? "JP" : "KR";
+    setTimeout(() => {
+      applyFixedTranslations(savedLang);
+      translateRealtimeNodes(savedLang);
+    }, 50);
+  }, [currentBanner]);
 
   const handlePrev = () => {
     setCurrentBanner((prev) => (prev === 0 ? BANNERS.length - 1 : prev - 1));
@@ -246,9 +266,7 @@ export default function MainPage() {
               </button>
             </div>
 
-            {/* 💡 items-stretch 추가: 왼쪽 목록 높이와 오른쪽 이미지 높이가 균일하게 연동됩니다. */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-stretch">
-
               {/* 공지사항 리스트 */}
               <div className="space-y-4 flex flex-col justify-start">
                 {newsList.length === 0 ? (
@@ -272,7 +290,6 @@ export default function MainPage() {
               {/* 이미지형 뉴스 배너 영역 */}
               <div
                 onClick={() => newsList[0] && router.push(`/community/${newsList[0].postId}?tab=news`)}
-                // 💡 고정 h-[300px] 대신 min-h 및 lg:h-full 적용으로 유연하게 화면을 꽉 채웁니다.
                 className="bg-[#E6F1FB] rounded-3xl min-h-[320px] lg:h-full w-full flex items-center justify-center relative overflow-hidden group cursor-pointer"
               >
                 {newsList[0]?.imageUrl ? (
@@ -281,11 +298,11 @@ export default function MainPage() {
                       newsList[0].imageUrl.startsWith("http")
                         ? newsList[0].imageUrl
                         : newsList[0].imageUrl.startsWith("/api/uploads")
-                          ? `${BACKEND_BASE}${newsList[0].imageUrl}` // 이미 /api/uploads 구조면 그대로 결합
+                          ? `${BACKEND_BASE}${newsList[0].imageUrl}`
                           : newsList[0].imageUrl.startsWith("/uploads")
-                            ? `${BACKEND_BASE}/api${newsList[0].imageUrl}` // 💡 /uploads 앞에 백엔드 콘텍스트 패스인 /api를 주입
+                            ? `${BACKEND_BASE}/api${newsList[0].imageUrl}`
                             : newsList[0].imageUrl.startsWith("/test")
-                              ? `${BACKEND_BASE}${newsList[0].imageUrl.replace("/test", "/api/uploads")}` // /test 제거 후 /api/uploads 보정
+                              ? `${BACKEND_BASE}${newsList[0].imageUrl.replace("/test", "/api/uploads")}`
                               : `${BACKEND_BASE}/api/uploads/news/${newsList[0].imageUrl}`
                     }
                     alt=""
@@ -296,7 +313,6 @@ export default function MainPage() {
                     }}
                   />
                 ) : (
-                  // 기본 일러스트 SVG 이미지
                   <div className="absolute inset-0 flex items-center justify-center bg-[#E6F1FB]">
                     <svg width="120" height="120" viewBox="0 0 72 72" fill="none">
                       <rect x="8" y="12" width="56" height="48" rx="4" fill="#B5D4F4" />
@@ -307,13 +323,11 @@ export default function MainPage() {
                     </svg>
                   </div>
                 )}
-                {/* 하단 제목 오버레이 스킨 */}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent z-10" />
                 <p className="absolute bottom-6 left-6 right-6 z-20 text-white font-bold text-xl line-clamp-2">
                   {newsList[0]?.title ?? "최신 뉴스를 확인하세요"}
                 </p>
               </div>
-
             </div>
           </div>
         </section>

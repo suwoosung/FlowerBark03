@@ -55,7 +55,12 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // 1) 인증 없이 허용 — 인증/OAuth 관련
                 .requestMatchers(
-                    "/auth/login", "/auth/signup", "/auth/logout", "/auth/refresh"
+                    "/auth/login", "/auth/signup", "/auth/logout", "/auth/refresh", "/auth/find-id",
+                    "/auth/find-password",
+                    
+                    "/auth/check-username",
+                    "/auth/check-email",
+                    "/auth/check-phone"
                 ).permitAll()
                 .requestMatchers("/oauth2/**", "/login**", "/error").permitAll()
 
