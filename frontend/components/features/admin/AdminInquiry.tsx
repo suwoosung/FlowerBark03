@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Button from "@/components/common/Button";
 import Input from "@/components/common/Input";
 import LoadingBox from "@/components/common/LoadingBox";
@@ -29,11 +29,7 @@ export default function AdminInquiry() {
   const [modalOpen, setModalOpen] = useState(false);
   const [replyLoading, setReplyLoading] = useState(false);
 
-  useEffect(() => {
-    fetchInquiries(currentPage, keyword);
-  }, [currentPage, keyword]);
-
-  const fetchInquiries = async (page: number, kw: string) => {
+  const fetchInquiries = useCallback(async (page: number, kw: string) => {
     setLoading(true);
     try {
       const { data } = await clientAxios.get("/admin/inquiries", {
@@ -56,7 +52,15 @@ export default function AdminInquiry() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const loadInquiries = async () => {
+      await fetchInquiries(currentPage, keyword);
+    };
+
+    void loadInquiries();
+  }, [currentPage, keyword, fetchInquiries]);
 
   const handleSearch = () => {
     setCurrentPage(1);

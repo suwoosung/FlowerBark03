@@ -32,6 +32,12 @@ export default function LoginForm() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const normalizedApiUrl = (() => {
+    const rawUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081/api";
+    const baseUrl = rawUrl.replace(/\/+$/, "");
+    return baseUrl.endsWith("/api") ? baseUrl : `${baseUrl}/api`;
+  })();
+
   // =========================
   // 🔥 realtime language listener
   // =========================
@@ -164,7 +170,7 @@ export default function LoginForm() {
                   type="button"
                   onClick={() => {
                     window.location.href =
-                      "http://localhost:8081/api/oauth2/authorization/kakao";
+                      `${normalizedApiUrl}/oauth2/authorization/kakao`;
                   }}
                   className="flex h-12 w-full items-center justify-center rounded bg-[#FEE500] font-bold text-black hover:brightness-95"
                 >

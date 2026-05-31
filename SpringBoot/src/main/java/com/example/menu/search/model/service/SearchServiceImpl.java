@@ -6,6 +6,7 @@ import java.util.Map;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,7 +24,8 @@ public class SearchServiceImpl implements SearchService {
 
     private final RestTemplate restTemplate = new RestTemplate();
 
-    private final String AI_SERVER_URL = "http://127.0.0.1:8000/translate";
+    @Value("${ai.server.url}")
+    private String aiServerUrl;
 
     // =========================================================
     // 1. 한국어 검색
@@ -138,7 +140,7 @@ public class SearchServiceImpl implements SearchService {
 
             @SuppressWarnings("unchecked")
             Map<String, Object> response = restTemplate.postForObject(
-                    AI_SERVER_URL, requestBody, Map.class);
+                    aiServerUrl + "/translate", requestBody, Map.class);
 
             if (response != null && response.get("translatedText") != null) {
                 String result = response.get("translatedText").toString();

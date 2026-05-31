@@ -36,7 +36,9 @@ const getImageSrc = (imageUrl?: string) => {
   if (!imageUrl) return "";
   if (imageUrl.startsWith("http")) return imageUrl;
 
-  const base = process.env.NEXT_PUBLIC_API_URL || "http://192.168.10.33:8081";
+  const rawUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081/api";
+  const apiBase = rawUrl.replace(/\/+$/, "");
+  const base = apiBase.endsWith("/api") ? apiBase : `${apiBase}/api`;
   let path = imageUrl.replace(/\\/g, "/");
 
   path = path

@@ -1,7 +1,9 @@
 package com.example.menu.config;
 
+import java.util.Arrays;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -28,6 +30,12 @@ import lombok.RequiredArgsConstructor;
 @EnableWebSecurity
 public class SecurityConfig {
 
+    @Value("${frontend.url:http://localhost:3000}")
+    private String frontendUrl;
+
+    @Value("${frontend.allowed-origins:http://localhost:3000,http://127.0.0.1:3000,http://192.168.10.33:3000}")
+    private String frontendAllowedOrigins;
+
     @Bean
     public SecurityFilterChain filterChain(
             HttpSecurity http,
@@ -50,7 +58,7 @@ public class SecurityConfig {
                 .userInfoEndpoint(u -> u.userService(service))
                 .successHandler(handler)
                 .failureHandler((req, res, ex) ->
-                    res.sendRedirect("http://localhost:3000/login"))
+                    res.sendRedirect(frontendUrl + "/login"))
             )
             .authorizeHttpRequests(auth -> auth
                 // 1) 인증 없이 허용 — 인증/OAuth 관련
@@ -94,11 +102,9 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
 
-        config.setAllowedOrigins(List.of(
-            "http://localhost:3000",
-            "http://127.0.0.1:3000",
-            "http://192.168.10.33:3000"
-        ));
+        config.setAllowedOrigins(Arrays.stream(frontendAllowedOrigins.split(","))
+            .map(String::trim)
+            .toList());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setExposedHeaders(List.of("Location"));

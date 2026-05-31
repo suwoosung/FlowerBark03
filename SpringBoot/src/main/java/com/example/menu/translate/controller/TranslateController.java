@@ -59,4 +59,18 @@ public class TranslateController {
 
         return ResponseEntity.ok().build();
     }
+
+    @PostMapping
+    public ResponseEntity<?> translate(@RequestBody Map<String, String> body) {
+        String original = body.get("original");
+        String targetLang = body.get("targetLang");
+
+        String translated = translateService.translate(original, targetLang);
+
+        if (translated == null || translated.isBlank()) {
+            return ResponseEntity.status(502).body(Map.of("message", "번역 결과를 가져오지 못했습니다."));
+        }
+
+        return ResponseEntity.ok(Map.of("translated", translated));
+    }
 }

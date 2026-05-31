@@ -14,6 +14,8 @@ import { Role } from "@/types/role";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useDispatch } from "react-redux";
+import { setLang } from "@/store/features/settings/langStore";
 
 // ✅ 히라가나 → 가타카나 변환
 const toKatakana = (str: string) =>
@@ -41,9 +43,14 @@ export default function Header() {
     getSavedLanguage
   );
 
+  const dispatch = useDispatch();
+
   const translatePage = async (targetLang: "KR" | "JP") => {
     setSavedLanguage(targetLang);
     setCurrentLang(targetLang);
+
+    // Redux 상태 동기화: preferred_lang (KR/JP) -> settings.lang (ko/jp)
+    dispatch(setLang(targetLang === "JP" ? "jp" : "ko"));
 
     // 고정 UI 번역 적용
     applyFixedTranslations(targetLang);

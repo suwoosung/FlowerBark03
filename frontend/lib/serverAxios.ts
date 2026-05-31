@@ -5,7 +5,7 @@ const normalizeApiBaseUrl = () => {
   const rawUrl =
     process.env.BACKEND_URL ??
     process.env.NEXT_PUBLIC_API_URL ??
-    "http://localhost:8081";
+    "http://localhost:8081/api";
   const baseUrl = rawUrl.replace(/\/+$/, "");
 
   return baseUrl.endsWith("/api") ? baseUrl : `${baseUrl}/api`;

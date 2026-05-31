@@ -13,6 +13,9 @@ public class WebConfig implements WebMvcConfigurer {
     @Value("${file.upload.path}")
     private String uploadPath;
 
+    @Value("${frontend.allowed-origins:http://localhost:3000,http://127.0.0.1:3000,http://192.168.10.33:3000}")
+    private String frontendAllowedOrigins;
+
     // 1. 파일 업로드 경로 설정
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
@@ -30,7 +33,7 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")
-                .allowedOrigins("http://192.168.10.33:3000") // 프론트엔드 출처
+                .allowedOrigins(frontendAllowedOrigins.split(","))
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
                 .allowCredentials(true)

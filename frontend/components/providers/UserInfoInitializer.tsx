@@ -13,6 +13,7 @@ interface AuthUserResponse {
   name?: string;
   profile?: string;
   roles?: string[];
+  roleId?: number;
 }
 
 export default function UserInfoInitializer({
@@ -28,11 +29,11 @@ export default function UserInfoInitializer({
       try {
         const { data } = await clientAxios.get<AuthUserResponse>("/auth/me");
 
-        // 👑 권한 식별 (roles 배열에 ADMIN 권한이 녹아있는지 체크)
-        const hasAdminRole = data.roles?.some(role => 
+        // 👑 권한 식별: API가 roleId를 제공하면 우선 사용하고, 없으면 roles 배열을 검사
+        const hasAdminRole = data.roles?.some((role) =>
           role.toUpperCase().includes("ADMIN")
         );
-        const determinedRoleId = hasAdminRole ? 2 : 1; // 2: 관리자, 1: 일반유저
+        const determinedRoleId = data.roleId ?? (hasAdminRole ? 2 : 1); // 2: 관리자, 1: 일반유저
 
         dispatch(
           setAuth({

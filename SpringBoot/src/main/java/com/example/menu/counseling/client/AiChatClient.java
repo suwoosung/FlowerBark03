@@ -1,5 +1,6 @@
 package com.example.menu.counseling.client;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 
@@ -11,9 +12,10 @@ public class AiChatClient {
 
     private final WebClient webClient;
 
-    public AiChatClient(WebClient.Builder webClientBuilder) {
+    public AiChatClient(WebClient.Builder webClientBuilder,
+                        @Value("${ai.server.url}") String aiServerUrl) {
         this.webClient = webClientBuilder
-                .baseUrl("http://localhost:8000")
+                .baseUrl(aiServerUrl)
                 .build();
     }
 

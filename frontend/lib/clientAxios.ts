@@ -1,8 +1,9 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 
 const normalizeApiBaseUrl = () => {
-  const rawUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081";
-  return rawUrl.replace(/\/+$/, "");
+  const rawUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081/api";
+  const baseUrl = rawUrl.replace(/\/+$/, "");
+  return baseUrl.endsWith("/api") ? baseUrl : `${baseUrl}/api`;
 };
 
 const API_BASE_URL = normalizeApiBaseUrl();
@@ -47,7 +48,7 @@ const isPublicApi = (url?: string, method = "get") => {
 };
 
 const clientAxios = axios.create({
-  baseURL: `${API_BASE_URL}/api`,
+  baseURL: API_BASE_URL,
   withCredentials: true,
   headers: {
     Accept: "application/json",

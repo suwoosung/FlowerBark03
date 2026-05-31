@@ -90,7 +90,7 @@ export default function MainPage() {
   const [currentBanner, setCurrentBanner] = useState(0);
   const [newsList, setNewsList] = useState<NewsPost[]>([]);
 
-  const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081").replace(/\/+$/, "");
+  const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081/api").replace(/\/+$/, "");
   const BACKEND_BASE = apiBase.endsWith("/api") ? apiBase.slice(0, -4) : apiBase;
 
   // ✅ useEffect 1: 뉴스 fetch + 언어 이벤트 리스너

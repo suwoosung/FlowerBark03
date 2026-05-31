@@ -2,6 +2,7 @@ package com.example.menu.translate.model.service;
 
 import java.util.Map;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
 import com.example.menu.translate.model.dao.TranslateDao;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -12,6 +13,11 @@ import lombok.extern.slf4j.Slf4j;
 public class TranslateService {
 
 	private final TranslateDao translateDao;
+
+	private final RestTemplate restTemplate = new RestTemplate();
+
+	@org.springframework.beans.factory.annotation.Value("${ai.server.url}")
+	private String aiServerUrl;
 
 	// 캐시 조회
 	public String getCache(String original, String targetLang, String type, Long postId) {
@@ -35,6 +41,46 @@ public class TranslateService {
 		} catch (Exception e) {
 			// 중복/경쟁 저장은 무시
 		}
+	}
+
+	public String translate(String original, String targetLang) {
+		if (original == null || original.isBlank() || targetLang == null) {
+			return null;
+		}
+
+		String src = switch (targetLang) {
+			case "KR" -> "ja";
+			case "JP" -> "ko";
+			default -> "ko";
+		};
+		String target = switch (targetLang) {
+			case "KR" -> "ko";
+			case "JP" -> "ja";
+			default -> "ja";
+		};
+
+		try {
+			Map<String, String> requestBody = Map.of(
+				"text", original.trim(),
+				"src", src,
+				"target", target
+			);
+
+			@SuppressWarnings("unchecked")
+			Map<String, Object> response = restTemplate.postForObject(
+				aiServerUrl + "/translate",
+				requestBody,
+				Map.class
+			);
+
+			if (response != null && response.get("translatedText") != null) {
+				return response.get("translatedText").toString().trim();
+			}
+		} catch (Exception e) {
+			log.error("번역 API 호출 실패: original={}, targetLang={}", original, targetLang, e);
+		}
+
+		return null;
 	}
 
 	// ✅ 일본어 포함 여부 검증

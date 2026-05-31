@@ -38,19 +38,22 @@ def save_memory(
 def search_memories(
     user_no: int,
     query: str,
+    session_id: int | None = None,
     limit: int = 3,
 ) -> list[str]:
 
     query_embedding = create_embedding(query)
+
+    filter_conditions = {"user_no": user_no}
+    if session_id is not None:
+        filter_conditions["session_id"] = session_id
 
     results = memory_collection.query(
         query_embeddings=[query_embedding],
 
         n_results=limit,
 
-        where={
-            "user_no": user_no
-        },
+        where=filter_conditions,
     )
 
     print("[SEARCH QUERY]")

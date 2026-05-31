@@ -3,6 +3,7 @@ package com.example.menu.security.model.handler;
 import java.io.IOException;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
@@ -25,6 +26,9 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
     private final JWTProvider jwt;
 
+    @Value("${frontend.url:http://localhost:3000}")
+    private String frontendUrl;
+
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
             Authentication authentication) throws IOException, ServletException {
@@ -41,7 +45,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
         // 쿠키 대신 URL 파라미터로 토큰 전달 (cross-port 쿠키 문제 해결)
         String redirect = UriComponentsBuilder
-                .fromUriString("http://192.168.10.33:3000/oauth2/success")
+                .fromUriString(frontendUrl + "/oauth2/success")
                 .queryParam("accessToken", accessToken)
                 .queryParam("refreshToken", refreshToken)
                 .queryParam("roles", roles)

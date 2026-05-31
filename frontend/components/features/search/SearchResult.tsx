@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import clientAxios from "@/lib/clientAxios";
 import Header from "@/components/common/Header";
@@ -26,12 +26,12 @@ export default function SearchResult() {
   const [results, setResults] = useState<SearchPost[]>([]);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    if (!keyword.trim()) return;
-    fetchResults();
-  }, [keyword]);
+  const fetchResults = useCallback(async () => {
+    if (!keyword.trim()) {
+      setResults([]);
+      return;
+    }
 
-  const fetchResults = async () => {
     setLoading(true);
     try {
       const { data } = await clientAxios.get<SearchPost[]>("/search", {
@@ -46,7 +46,11 @@ export default function SearchResult() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [keyword]);
+
+  useEffect(() => {
+    fetchResults();
+  }, [fetchResults]);
 
   const handleClick = (post: SearchPost) => {
     if (post.type === "community") {       // ✅ 소문자로 수정

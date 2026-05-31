@@ -15,7 +15,8 @@ def generate_counseling_answer(
     message: str,
     recent_messages: list[dict] | None = None,
     user_no: int | None = None,
-    lang: str = "ko",  # ← 추가
+    session_id: int | None = None,
+    lang: str = "ko",
 ) -> str:
     if recent_messages is None:
         recent_messages = []
@@ -25,6 +26,7 @@ def generate_counseling_answer(
     if user_no is not None:
         memories = search_memories(
             user_no=user_no,
+            session_id=session_id,
             query=message,
             limit=3,
         )
@@ -59,7 +61,7 @@ def generate_counseling_answer(
 
         save_memory(
             user_no=user_no,
-            session_id=0,
+            session_id=session_id if session_id is not None else 0,
             text=memory_summary,
         )
 

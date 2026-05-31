@@ -16,10 +16,14 @@ interface Props {
   postId?: string;
 }
 
-const getImageSrc = (imageUrl: string) =>
-  imageUrl.startsWith("blob:") || imageUrl.startsWith("http")
-    ? imageUrl
-    : `${process.env.NEXT_PUBLIC_API_URL}/api${imageUrl}`;
+const getImageSrc = (imageUrl: string) => {
+  if (imageUrl.startsWith("blob:") || imageUrl.startsWith("http")) return imageUrl;
+
+  const rawUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081/api";
+  const apiBase = rawUrl.replace(/\/+$/, "");
+  const baseUrl = apiBase.endsWith("/api") ? apiBase : `${apiBase}/api`;
+  return `${baseUrl}${imageUrl.startsWith("/") ? "" : "/"}${imageUrl}`;
+};
 
 export default function PostEditor({ mode, postId }: Props) {
   const router = useRouter();
