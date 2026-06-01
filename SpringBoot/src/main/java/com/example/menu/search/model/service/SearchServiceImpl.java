@@ -1,8 +1,11 @@
 package com.example.menu.search.model.service;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,14 +54,19 @@ public class SearchServiceImpl implements SearchService {
         }
 
         String trimmed = keyword.trim();
+        List<String> searchTerms = extractSearchTerms(trimmed);
+        if (searchTerms.isEmpty()) {
+            return List.of();
+        }
+
+        String normalizedForTranslation = String.join(" ", searchTerms);
         String koKeyword = "";
-        String retranslated = ""; // ← 추가: 입력을 한국어로 역번역 후 다시 일본어로 번역
+        String retranslated = "";
 
         try {
-            koKeyword = translateText(trimmed, "ja", "ko");
-            log.info("실시간 역번역 성공: [{}] -> [{}]", trimmed, koKeyword);
+            koKeyword = translateText(normalizedForTranslation, "ja", "ko");
+            log.info("실시간 역번역 성공: [{}] -> [{}]", normalizedForTranslation, koKeyword);
 
-            // ← 추가: 역번역된 한국어를 다시 일본어로 번역 (가타카나/히라가나 정규화)
             if (koKeyword != null && !koKeyword.isBlank()) {
                 retranslated = translateText(koKeyword, "ko", "ja");
                 log.info("재번역 성공: [{}] -> [{}]", koKeyword, retranslated);
@@ -68,15 +76,38 @@ public class SearchServiceImpl implements SearchService {
         }
 
         Map<String, Object> paramMap = new HashMap<>();
-        paramMap.put("keyword", trimmed);
+        paramMap.put("searchTerms", buildSearchTerms(searchTerms));
         paramMap.put("koKeyword", koKeyword);
-        paramMap.put("keywordKana", convertHiraganaToKatakana(trimmed));
-        paramMap.put("keywordHira", convertKatakanaToHiragana(trimmed));
-        paramMap.put("retranslated", retranslated); // ← 추가
-        paramMap.put("retranslatedKana", convertHiraganaToKatakana(retranslated)); // ← 추가
-        paramMap.put("retranslatedHira", convertKatakanaToHiragana(retranslated)); // ← 추가
+        paramMap.put("retranslated", retranslated);
 
         return searchMapper.searchAllInJapanese(paramMap);
+    }
+
+    private List<String> extractSearchTerms(String keyword) {
+        if (keyword == null) {
+            return List.of();
+        }
+
+        return Arrays.stream(keyword
+                .replaceAll("[^\\p{L}\\p{Nd}]+", " ")
+                .trim()
+                .split("\\s+"))
+            .filter(term -> !term.isBlank())
+            .toList();
+    }
+
+    private List<String> buildSearchTerms(List<String> terms) {
+        return terms.stream()
+            .flatMap(term -> Stream.of(
+                term,
+                convertHiraganaToKatakana(term),
+                convertKatakanaToHiragana(term)
+            ))
+            .filter(Objects::nonNull)
+            .map(String::trim)
+            .filter(t -> !t.isBlank())
+            .distinct()
+            .toList();
     }
 
     // =========================================================
