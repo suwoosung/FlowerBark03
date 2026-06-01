@@ -11,6 +11,7 @@ import {
 } from "@/lib/uiTranslations";
 import { Role } from "@/types/role";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -266,7 +267,13 @@ export default function Header() {
       {/* LEFT LOGO */}
       <div className="flex items-center pl-6 text-2xl font-bold text-black">
         <Link href="/" className="flex items-center gap-2">
-          <span className="text-pink-400">🌸</span>
+          <Image
+            src="/images/FLOWERBARK.png"
+            alt="FLOWERBARK"
+            width={64}
+            height={64}
+            className="rounded-full"
+          />
 
           <span data-i18n="siteName">꽃멍이</span>
         </Link>

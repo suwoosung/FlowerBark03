@@ -309,7 +309,11 @@ export default function MainPage() {
                     className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                     onError={(e) => {
                       console.error("실패한 이미지 최종 소스 주소:", e.currentTarget.src);
-                      e.currentTarget.style.display = "none";
+                      // 중복 에러 방지
+                      e.currentTarget.onerror = null;
+                      // 서버에서 이미지를 못 가져올 경우 로컬 폴백 SVG 사용
+                      e.currentTarget.src = "/images/placeholder-news.svg";
+                      e.currentTarget.classList.add("object-contain", "bg-[#E6F1FB]");
                     }}
                   />
                 ) : (
