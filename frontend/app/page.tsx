@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
+import { BACKEND_BASE } from "@/lib/apiBase";
 import { applyFixedTranslations, LANGUAGE_CHANGE_EVENT } from "@/lib/uiTranslations";
 import { translateRealtimeNodes } from "@/lib/realtimeTranslate";
 
@@ -90,8 +91,7 @@ export default function MainPage() {
   const [currentBanner, setCurrentBanner] = useState(0);
   const [newsList, setNewsList] = useState<NewsPost[]>([]);
 
-  const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081/api").replace(/\/+$/, "");
-  const BACKEND_BASE = apiBase.endsWith("/api") ? apiBase.slice(0, -4) : apiBase;
+  // BACKEND_BASE is provided by lib/apiBase
 
   // ✅ useEffect 1: 뉴스 fetch + 언어 이벤트 리스너
   useEffect(() => {

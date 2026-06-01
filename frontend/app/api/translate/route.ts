@@ -1,14 +1,6 @@
 import axios from "axios";
 import { NextResponse } from "next/server";
-
-const normalizeSpringUrl = () => {
-  const rawUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081/api";
-  const baseUrl = rawUrl.replace(/\/+$/, "");
-
-  return baseUrl.endsWith("/api") ? baseUrl : `${baseUrl}/api`;
-};
-
-const SPRING_URL = normalizeSpringUrl();
+import { API_BASE as SPRING_URL } from "@/lib/apiBase";
 
 export async function POST(req: Request) {
   try {

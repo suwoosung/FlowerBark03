@@ -68,11 +68,13 @@ export default function Header() {
   // 페이지 로드 시(혹은 인증 상태 변화 시) 언어 상태 복원/적용을 위한 useEffect 추가
   useEffect(() => {
     const savedLang = getSavedLanguage();
+    dispatch(setLang(savedLang === "JP" ? "jp" : "ko"));
+
     if (savedLang === "JP") {
       applyFixedTranslations(savedLang);
       translateRealtimeNodes(savedLang);
     }
-  }, []);
+  }, [dispatch]);
 
   const pageMap: Record<string, string> = {
     // 헤더 nav (한국어)

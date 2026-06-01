@@ -32,13 +32,13 @@ interface Comment {
   commentCont: string;
 }
 
+import { BACKEND_BASE } from "@/lib/apiBase";
+
 const getImageSrc = (imageUrl?: string) => {
   if (!imageUrl) return "";
   if (imageUrl.startsWith("http")) return imageUrl;
 
-  const rawUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081/api";
-  const apiBase = rawUrl.replace(/\/+$/, "");
-  const base = apiBase.endsWith("/api") ? apiBase : `${apiBase}/api`;
+  const base = BACKEND_BASE;
   let path = imageUrl.replace(/\\/g, "/");
 
   path = path

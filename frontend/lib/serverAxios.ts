@@ -1,18 +1,9 @@
 import axios, { AxiosResponse } from "axios";
 import { NextResponse } from "next/server";
-
-const normalizeApiBaseUrl = () => {
-  const rawUrl =
-    process.env.BACKEND_URL ??
-    process.env.NEXT_PUBLIC_API_URL ??
-    "http://localhost:8081/api";
-  const baseUrl = rawUrl.replace(/\/+$/, "");
-
-  return baseUrl.endsWith("/api") ? baseUrl : `${baseUrl}/api`;
-};
+import { API_BASE as SERVER_API_BASE } from "@/lib/apiBase";
 
 const serverAxios = axios.create({
-  baseURL: normalizeApiBaseUrl(),
+  baseURL: SERVER_API_BASE,
   withCredentials: true,
   validateStatus: () => true,
   headers: {

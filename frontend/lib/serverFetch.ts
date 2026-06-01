@@ -1,8 +1,7 @@
 // Next.js 서버 측에서 사용 (Spring Boot와 통신)
+import { API_BASE as SPRING_API_URL } from "@/lib/apiBase";
+
 export const serverFetch = async (endpoint: string, options: RequestInit = {}) => {
-  const rawUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081/api";
-  const baseUrl = rawUrl.replace(/\/+$/, "");
-  const SPRING_API_URL = baseUrl.endsWith("/api") ? baseUrl : `${baseUrl}/api`;
 
   const defaultHeaders = {
     'Content-Type': 'application/json',

@@ -9,7 +9,12 @@ interface LangState {
 const getInitialLang = (): "ko" | "jp" => {
   if (typeof window !== "undefined") {
     const savedLang = localStorage.getItem("lang");
-    return (savedLang === "ko" || savedLang === "jp") ? savedLang : "ko";
+    if (savedLang === "ko" || savedLang === "jp") {
+      return savedLang;
+    }
+
+    const preferredLang = localStorage.getItem("preferred_lang");
+    return preferredLang === "JP" ? "jp" : "ko";
   }
   return "ko";
 };

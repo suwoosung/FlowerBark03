@@ -16,13 +16,11 @@ interface Props {
   postId?: string;
 }
 
+import { BACKEND_BASE } from "@/lib/apiBase";
+
 const getImageSrc = (imageUrl: string) => {
   if (imageUrl.startsWith("blob:") || imageUrl.startsWith("http")) return imageUrl;
-
-  const rawUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081/api";
-  const apiBase = rawUrl.replace(/\/+$/, "");
-  const baseUrl = apiBase.endsWith("/api") ? apiBase : `${apiBase}/api`;
-  return `${baseUrl}${imageUrl.startsWith("/") ? "" : "/"}${imageUrl}`;
+  return `${BACKEND_BASE}${imageUrl.startsWith("/") ? "" : "/"}${imageUrl}`;
 };
 
 export default function PostEditor({ mode, postId }: Props) {

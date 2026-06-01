@@ -1,12 +1,5 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
-
-const normalizeApiBaseUrl = () => {
-  const rawUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081/api";
-  const baseUrl = rawUrl.replace(/\/+$/, "");
-  return baseUrl.endsWith("/api") ? baseUrl : `${baseUrl}/api`;
-};
-
-const API_BASE_URL = normalizeApiBaseUrl();
+import { API_BASE as API_BASE_URL } from "@/lib/apiBase";
 
 type RetriableRequestConfig = InternalAxiosRequestConfig & {
   _retry?: boolean;
