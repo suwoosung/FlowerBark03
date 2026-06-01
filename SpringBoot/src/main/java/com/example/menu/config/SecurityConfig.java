@@ -87,7 +87,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/news/**", "/api/news/**").hasAuthority("ROLE_ADMIN")
 
                 // 5) 관리자 전용
-                .requestMatchers("/admin/**").hasAuthority("ROLE_ADMIN")
+                .requestMatchers("/admin/**", "/api/admin/**").hasAuthority("ROLE_ADMIN")
 
                 // 6) 그 외 모든 요청은 로그인 필수
                 .requestMatchers("/**").authenticated()

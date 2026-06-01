@@ -1,6 +1,7 @@
 package com.example.menu.security.filter;
 
 import java.io.IOException;
+import java.util.Objects;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -57,59 +58,65 @@ public class JWTAutenticationFilter extends OncePerRequestFilter {
 
 			// 기존 1) 쿠키에서 accessToken 추출
 			String token = CookieUtil.resolveAccessToken(request);
+			String authHeader = request.getHeader("Authorization");
 
-			// 토큰이 없으면 다음 필터 진행
+			String usedToken = null;
 			if (token != null && !token.isBlank()) {
-
-				log.debug("token : {}", token);
-
-				// 기존 2) 토큰에서 userId 추출
-				Long userId = jwt.getUserId(token, CookieUtil.ACCESS_COOKIE);
-
-				log.debug("userId : {}", userId);
-
-				// 기존 3) 사용자 조회
-				User user = dao.findUserByUserId(userId);
-
-				// 사용자 없으면 인증 실패 처리
-				if (user == null) {
-					filterChain.doFilter(request, response);
-					return;
-				}
-
-				// 기존 4) Authentication 생성
-				UsernamePasswordAuthenticationToken authToken =
-						new UsernamePasswordAuthenticationToken(
-								userId,
-								null,
-								user.getRoles()
-										.stream()
-										.map(SimpleGrantedAuthority::new)
-										.toList()
-						);
-
-				// 기존 5) SecurityContext 저장
-				SecurityContextHolder
-						.getContext()
-						.setAuthentication(authToken);
+				usedToken = token;
+			} else if (authHeader != null && authHeader.startsWith("Bearer ")) {
+				usedToken = authHeader.substring(7);
+				log.debug("Authorization 헤더에서 토큰 사용");
 			}
 
-		} catch (ExpiredJwtException e) {
+			if (usedToken == null || usedToken.isBlank()) {
+				filterChain.doFilter(request, response);
+				return;
+			}
 
-			log.error("JWT 만료", e);
+			log.debug("token : {}", usedToken);
 
-			// 인증 정보 제거
-			SecurityContextHolder.clearContext();
+			// 기존 2) 토큰에서 userId 추출
+			Long userId = jwt.getUserId(usedToken, CookieUtil.ACCESS_COOKIE);
 
-			// 401 반환
-			response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+			log.debug("userId : {}", userId);
 
+			// 기존 3) 사용자 조회
+			User user = dao.findUserByUserId(userId);
+
+			// 사용자 없으면 인증 실패 처리
+			if (user == null) {
+				filterChain.doFilter(request, response);
+				return;
+			}
+
+			// 기존 4) Authentication 생성
+			UsernamePasswordAuthenticationToken authToken =
+					new UsernamePasswordAuthenticationToken(
+						userId,
+						null,
+						user.getRoles()
+							.stream()
+							.filter(Objects::nonNull)
+							.map(String::trim)
+							.filter(r -> !r.isBlank())
+							.map(r -> r.toUpperCase().startsWith("ROLE_") ? r.toUpperCase() : ("ROLE_" + r.toUpperCase()))
+							.map(SimpleGrantedAuthority::new)
+							.toList()
+					);
+
+			// 기존 5) SecurityContext 저장
+			SecurityContextHolder
+					.getContext()
+					.setAuthentication(authToken);
+
+			filterChain.doFilter(request, response);
 			return;
 
 		} catch (Exception e) {
 
 			log.error("JWT 인증 실패", e);
 
+		} finally {
 			SecurityContextHolder.clearContext();
 		}
 

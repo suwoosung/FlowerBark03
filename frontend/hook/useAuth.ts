@@ -37,6 +37,10 @@ export const useAuth = () => {
         },
       }));
 
+      if (typeof window !== "undefined" && data.accessToken) {
+        localStorage.setItem("accessToken", data.accessToken);
+      }
+
     } catch (error) {
       console.error("로그인 에러:", error);
       throw error;
@@ -50,6 +54,11 @@ export const useAuth = () => {
       await clientAxios.post('/auth/logout');
     } catch (e) {
       console.warn("서버 로그아웃 실패:", e);
+    }
+
+    // 클라이언트 토큰 정리
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("accessToken");
     }
 
     dispatch(logoutAction());

@@ -9,7 +9,7 @@ import { RootState } from "@/store/store";
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { isLoggedIn, user } = useSelector((state: RootState) => state.auth);
-  const isAdmin = user?.roles?.includes("ROLE_ADMIN") ?? false;
+  const isAdmin = user?.roleId === 2;
 
   useEffect(() => {
     if (!isLoggedIn) {

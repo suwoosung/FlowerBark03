@@ -53,6 +53,9 @@ public class AuthService {
             throw new BadCredentialsException("비밀번호가 일치하지 않습니다.");
         }
 
+        // 권한 문자열 정규화 (DB에 'admin' 등으로 저장되어 있을 수 있으므로 ROLE_ 접두사로 통일)
+        user.setRoles(normalizeRoles(user.getRoles()));
+
         String accessToken = jwt.createAccessToken(user.getId(), 30);
         String refreshToken = jwt.createRefreshToken(user.getId(), 7);
 
@@ -62,7 +65,7 @@ public class AuthService {
                 .email(user.getEmail())
                 .profile(user.getProfile())
                 .name(user.getName())
-                .roles(user.getRoles())
+            .roles(user.getRoles())
                 .roleId(user.getRoleId())
                 .nickname(user.getNickname())
                 .phone(user.getPhone())
@@ -146,6 +149,7 @@ public class AuthService {
         String refreshToken = jwt.createRefreshToken(user.getId(), 7);
 
         user = authDao.findUserByUserId(user.getId());
+        user.setRoles(normalizeRoles(user.getRoles()));
 
         return AuthResult.builder()
                 .accessToken(accessToken)
@@ -163,6 +167,8 @@ public class AuthService {
 
         User user = authDao.findUserByUserId(userId);
 
+        user.setRoles(normalizeRoles(user.getRoles()));
+
         String accessToken = jwt.createAccessToken(userId, 30);
 
         return AuthResult.builder()
@@ -175,7 +181,21 @@ public class AuthService {
     // 사용자 조회
     // =========================
     public User findUserByUserId(Long userId) {
-        return authDao.findUserByUserId(userId);
+        User user = authDao.findUserByUserId(userId);
+        if (user != null) {
+            user.setRoles(normalizeRoles(user.getRoles()));
+        }
+
+        return user;
+    }
+
+    private List<String> normalizeRoles(List<String> roles) {
+        if (roles == null) return List.of();
+
+        return roles.stream()
+                .filter(r -> r != null && !r.isBlank())
+                .map(r -> r.toUpperCase().startsWith("ROLE_") ? r.toUpperCase() : ("ROLE_" + r.toUpperCase()))
+                .toList();
     }
 
     // =========================

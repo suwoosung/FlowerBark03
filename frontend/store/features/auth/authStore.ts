@@ -15,6 +15,8 @@ export interface UserProfile {
 
   roleId: number;          // 권한 ID
 
+  roles?: string[];        // 권한 문자열 목록 (ROLE_ADMIN 등)
+
   userStatus?: string;     // USER_STATUS
 
 }

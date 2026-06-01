@@ -46,6 +46,7 @@ export default function UserInfoInitializer({
               nickname: data.name ?? "",         // 화면 노출용 별명
               email: data.email ?? null,        // string | null 타입 일치
               roleId: determinedRoleId,         // DB 권한 ID (1: 일반, 2: 관리자)
+              roles: data.roles ?? [],
             },
           })
         );

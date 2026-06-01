@@ -110,8 +110,8 @@ clientAxios.interceptors.response.use(
       originalRequest._retry = true;
 
       try {
-        await axios.post(
-          `${API_BASE_URL}/api/auth/refresh`,
+        const refreshRes = await axios.post(
+          `${API_BASE_URL}/auth/refresh`,
           undefined,
           {
             withCredentials: true,
@@ -120,6 +120,11 @@ clientAxios.interceptors.response.use(
             },
           }
         );
+
+        // refresh 요청이 성공하면 응답의 accessToken을 localStorage에 반영합니다.
+        if (typeof window !== "undefined" && refreshRes?.data?.accessToken) {
+          localStorage.setItem("accessToken", refreshRes.data.accessToken);
+        }
 
         return clientAxios(originalRequest);
 
