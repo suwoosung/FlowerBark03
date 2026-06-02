@@ -64,4 +64,6 @@ public interface CommunityDao {
     int deleteCommentByPostId(@Param("postId") Long postId);
 
 	void deleteTranslationCacheByPostId(Long postId);
+
+	List<String> selectAllRenameNamesByType(String type);
 }

@@ -270,12 +270,11 @@ export default function Header() {
           <Image
             src="/images/FLOWERBARK.png"
             alt="FLOWERBARK"
-            width={64}
-            height={64}
+            width={120}
+            height={120}
             className="rounded-full"
           />
 
-          <span data-i18n="siteName">꽃멍이</span>
         </Link>
       </div>
 

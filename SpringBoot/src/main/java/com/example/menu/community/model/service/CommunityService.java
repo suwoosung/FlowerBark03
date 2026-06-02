@@ -3,6 +3,7 @@ package com.example.menu.community.model.service;
 import java.io.IOException;
 import java.nio.file.*;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -10,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,7 +37,12 @@ public class CommunityService {
 
     @PostConstruct
     public void init() {
-        uploadPath = Paths.get(uploadPath).toAbsolutePath().toString();
+        // ✅ user.dir 기준으로 절대경로 설정 (target/classes 기준 아님)
+        uploadPath = Paths.get(System.getProperty("user.dir"), uploadPath)
+                          .toAbsolutePath()
+                          .normalize()
+                          .toString();
+        log.info("uploadPath = {}", uploadPath);
     }
 
     /* =====================================================
@@ -131,20 +138,19 @@ public class CommunityService {
         List<CommunityDto.ImgResponse> images =
                 communityDao.selectImgByPostId(postId);
 
-        // 자식 테이블 삭제 순서 (FK 의존 역순)
-        communityDao.deleteCommentByPostId(postId);          // 1. 댓글
-        communityDao.deleteTranslationCacheByPostId(postId); // 2. 번역 캐시
-        communityDao.deleteImgByPostId(postId);              // 3. 이미지
+        communityDao.deleteCommentByPostId(postId);
+        communityDao.deleteTranslationCacheByPostId(postId);
+        communityDao.deleteImgByPostId(postId);
 
-        if (communityDao.deletePost(postId) == 0) {          // 4. 게시글
+        if (communityDao.deletePost(postId) == 0) {
             throw new RuntimeException("삭제 실패");
         }
 
-        // 파일 삭제 (DB 트랜잭션 밖 영향 없음 → 안전 처리)
         for (CommunityDto.ImgResponse img : images) {
             try {
                 Path file = Paths.get(uploadPath, post.getType(), img.getRenameName());
                 Files.deleteIfExists(file);
+                log.info("파일 삭제 완료: {}", file);
             } catch (IOException e) {
                 log.error("파일 삭제 실패: {}", e.getMessage());
             }
@@ -229,6 +235,43 @@ public class CommunityService {
     }
 
     /* =====================================================
+     * 고아 파일 자동 삭제 (매일 새벽 3시)
+     * DB에 없는 파일을 디스크에서 자동 삭제
+     * ===================================================== */
+    @Scheduled(cron = "0 0 3 * * *")
+    public void cleanOrphanFiles() {
+        log.info("=== 고아 파일 정리 시작 ===");
+        List<String> types = List.of("news", "community");
+
+        for (String type : types) {
+            Path dir = Paths.get(uploadPath, type);
+            if (!Files.exists(dir)) continue;
+
+            // DB에 등록된 파일명 목록
+            Set<String> dbFiles = new HashSet<>(
+                    communityDao.selectAllRenameNamesByType(type)
+            );
+
+            try (var stream = Files.list(dir)) {
+                stream.forEach(filePath -> {
+                    String filename = filePath.getFileName().toString();
+                    if (!dbFiles.contains(filename)) {
+                        try {
+                            Files.deleteIfExists(filePath);
+                            log.info("고아 파일 삭제: {}", filePath);
+                        } catch (IOException e) {
+                            log.error("고아 파일 삭제 실패: {}", e.getMessage());
+                        }
+                    }
+                });
+            } catch (IOException e) {
+                log.error("디렉토리 탐색 실패 [{}]: {}", type, e.getMessage());
+            }
+        }
+        log.info("=== 고아 파일 정리 완료 ===");
+    }
+
+    /* =====================================================
      * TRANSLATION CACHE SAFE
      * ===================================================== */
     private void saveTranslationSafe(Long postId, String text, String type) {
@@ -249,7 +292,9 @@ public class CommunityService {
 
         try {
             String origin = image.getOriginalFilename();
-            String rename = UUID.randomUUID() + "_" + origin;
+            String safeName = origin.replaceAll("\\s+", "_")
+                                    .replaceAll("[^a-zA-Z0-9._\\-가-힣]", "_");
+            String rename = UUID.randomUUID() + "_" + safeName;
 
             Path dir = Paths.get(uploadPath, type);
             Files.createDirectories(dir);

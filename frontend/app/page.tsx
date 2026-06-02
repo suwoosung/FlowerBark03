@@ -294,17 +294,35 @@ export default function MainPage() {
               >
                 {newsList[0]?.imageUrl ? (
                   <img
-                    src={
-                      newsList[0].imageUrl.startsWith("http")
-                        ? newsList[0].imageUrl
-                        : newsList[0].imageUrl.startsWith("/api/uploads")
-                          ? `${BACKEND_BASE}${newsList[0].imageUrl}`
-                          : newsList[0].imageUrl.startsWith("/uploads")
-                            ? `${BACKEND_BASE}/api${newsList[0].imageUrl}`
-                            : newsList[0].imageUrl.startsWith("/test")
-                              ? `${BACKEND_BASE}${newsList[0].imageUrl.replace("/test", "/api/uploads")}`
-                              : `${BACKEND_BASE}/api/uploads/news/${newsList[0].imageUrl}`
-                    }
+                    src={(() => {
+                      const raw = newsList[0].imageUrl!;
+                      // URL 공백/특수문자 인코딩 헬퍼
+                      const safeUrl = (url: string) => {
+                        try {
+                          // 이미 완전한 URL이면 URL 객체로 파싱 후 href 반환 (자동 인코딩)
+                          return new URL(url).href;
+                        } catch {
+                          // 상대경로면 슬래시 기준으로 각 세그먼트만 인코딩
+                          return url.split("/").map((seg) => encodeURIComponent(seg)).join("/");
+                        }
+                      };
+
+                      let resolved: string;
+                      if (raw.startsWith("http")) {
+                        resolved = raw;
+                      } else if (raw.startsWith("/api/uploads")) {
+                        resolved = `${BACKEND_BASE}${raw}`;
+                      } else if (raw.startsWith("/uploads")) {
+                        resolved = `${BACKEND_BASE}/api${raw}`;
+                      } else if (raw.startsWith("/test")) {
+                        resolved = `${BACKEND_BASE}${raw.replace("/test", "/api/uploads")}`;
+                      } else {
+                        resolved = `${BACKEND_BASE}/api/uploads/news/${raw}`;
+                      }
+
+                      return safeUrl(resolved);
+                    })()}
+                    
                     alt=""
                     className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                     onError={(e) => {

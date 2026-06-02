@@ -1,208 +1,196 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
-    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
 <mapper namespace="com.example.menu.community.model.dao.CommunityDao">
 
-    <resultMap id="postResultMap" type="com.example.menu.community.model.dto.CommunityDto$Response">
-        <id     property="postId"       column="POST_ID"/>
-        <result property="title"        column="TITLE"/>
-        <result property="content"      column="CONTENT"/>
-        <result property="userNo"       column="USER_NO"/>
-        <result property="username"     column="USERNAME"/>
-        <result property="createdAt"    column="CREATED_AT"/>
-        <result property="viewCount"    column="VIEW_COUNT"/>
-        <result property="likeCount"    column="LIKE_COUNT"/>
-        <result property="commentCount" column="COMMENT_COUNT"/>
-        <result property="imageUrl"     column="IMAGE_URL"/>
-        <result property="type"         column="TYPE"/>
-    </resultMap>
+	<resultMap id="postResultMap"
+		type="com.example.menu.community.model.dto.CommunityDto$Response">
+		<id property="postId" column="POST_ID" />
+		<result property="title" column="TITLE" />
+		<result property="content" column="CONTENT" />
+		<result property="userNo" column="USER_NO" />
+		<result property="username" column="USERNAME" />
+		<result property="createdAt" column="CREATED_AT" />
+		<result property="viewCount" column="VIEW_COUNT" />
+		<result property="likeCount" column="LIKE_COUNT" />
+		<result property="commentCount" column="COMMENT_COUNT" />
+		<result property="imageUrl" column="IMAGE_URL" />
+		<result property="type" column="TYPE" />
+	</resultMap>
 
-    <resultMap id="imgResultMap" type="com.example.menu.community.model.dto.CommunityDto$ImgResponse">
-        <id     property="imgNo"      column="IMG_NO"/>
-        <result property="postId"     column="POST_ID"/>
-        <result property="originName" column="ORIGIN_NAME"/>
-        <result property="renameName" column="RENAME_NAME"/>
-        <result property="imgPath"    column="IMG_PATH"/>
-        <result property="imgLevel"   column="IMG_LEVEL"/>
-    </resultMap>
+	<resultMap id="imgResultMap"
+		type="com.example.menu.community.model.dto.CommunityDto$ImgResponse">
+		<id property="imgNo" column="IMG_NO" />
+		<result property="postId" column="POST_ID" />
+		<result property="originName" column="ORIGIN_NAME" />
+		<result property="renameName" column="RENAME_NAME" />
+		<result property="imgPath" column="IMG_PATH" />
+		<result property="imgLevel" column="IMG_LEVEL" />
+	</resultMap>
 
-    <resultMap id="commentResultMap" type="com.example.menu.community.model.dto.CommunityDto$CommentResponse">
-        <id     property="commentId"   column="COMMENT_ID"/>
-        <result property="postId"      column="POST_ID"/>
-        <result property="userNo"      column="USER_NO"/>
-        <result property="userId"      column="USER_ID"/>
-        <result property="commentCont" column="COMMENT_CONT"/>
-    </resultMap>
+	<resultMap id="commentResultMap"
+		type="com.example.menu.community.model.dto.CommunityDto$CommentResponse">
+		<id property="commentId" column="COMMENT_ID" />
+		<result property="postId" column="POST_ID" />
+		<result property="userNo" column="USER_NO" />
+		<result property="userId" column="USER_ID" />
+		<result property="commentCont" column="COMMENT_CONT" />
+	</resultMap>
 
-    <insert id="insertPost" parameterType="com.example.menu.community.model.dto.CommunityDto$Request">
-        <selectKey keyProperty="postId" resultType="long" order="BEFORE">
-            SELECT POST_SEQ.NEXTVAL FROM DUAL
-        </selectKey>
-        INSERT INTO POST (POST_ID, TITLE, CONTENT, USER_NO, TYPE)
-        VALUES (#{postId}, #{title}, #{content}, #{userNo}, #{type})
-    </insert>
+	<insert id="insertPost"
+		parameterType="com.example.menu.community.model.dto.CommunityDto$Request">
+		<selectKey keyProperty="postId" resultType="long" order="BEFORE">
+			SELECT POST_SEQ.NEXTVAL FROM DUAL
+		</selectKey>
+		INSERT INTO POST (POST_ID, TITLE, CONTENT, USER_NO, TYPE) VALUES
+		(#{postId}, #{title}, #{content}, #{userNo}, #{type}) </insert>
 
-    <select id="selectPostList" resultMap="postResultMap">
-        SELECT *
-        FROM (
-            SELECT
-                P.POST_ID, P.TITLE, P.CONTENT, P.USER_NO, P.TYPE,
-                U.USER_ID AS USERNAME,
-                TO_CHAR(P.CREATE_DATE, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_AT,
-                P.VIEW_COUNT, P.LIKE_COUNT,
-                (SELECT COUNT(*) FROM COMMENTS C WHERE C.POST_ID = P.POST_ID) AS COMMENT_COUNT,
-                (SELECT I.IMG_PATH FROM POST_IMG I
-                 WHERE I.POST_ID = P.POST_ID AND I.IMG_LEVEL = 1 AND ROWNUM = 1) AS IMAGE_URL,
-                ROW_NUMBER() OVER (ORDER BY ${orderBy}) AS RN
-            FROM POST P
-            JOIN USERS U ON P.USER_NO = U.USER_NO
-            <where>
-                P.TYPE = #{type}
-                <if test="keyword != null and keyword != ''">
-                    AND (UPPER(P.TITLE) LIKE '%' || UPPER(#{keyword}) || '%'
-                      OR UPPER(P.CONTENT) LIKE '%' || UPPER(#{keyword}) || '%')
-                </if>
-            </where>
-        )
-        WHERE RN BETWEEN #{offset} + 1 AND #{offset} + #{limit}
-    </select>
+	<select id="selectPostList" resultMap="postResultMap"> SELECT * FROM (
+		SELECT P.POST_ID, P.TITLE, P.CONTENT, P.USER_NO, P.TYPE, U.USER_ID AS
+		USERNAME, TO_CHAR(P.CREATE_DATE, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_AT,
+		P.VIEW_COUNT, P.LIKE_COUNT, (SELECT COUNT(*) FROM COMMENTS C WHERE
+		C.POST_ID = P.POST_ID) AS COMMENT_COUNT, (SELECT I.IMG_PATH FROM
+		POST_IMG I WHERE I.POST_ID = P.POST_ID AND I.IMG_LEVEL = 1 AND ROWNUM =
+		1) AS IMAGE_URL, ROW_NUMBER() OVER (ORDER BY ${orderBy}) AS RN FROM POST
+		P JOIN USERS U ON P.USER_NO = U.USER_NO <where> P.TYPE = #{type} <if
+				test="keyword != null and keyword != ''">
+				AND (UPPER(P.TITLE) LIKE '%' || UPPER(#{keyword}) || '%'
+				OR UPPER(P.CONTENT) LIKE '%' || UPPER(#{keyword}) || '%')
+			</if>
+		</where>
+		) WHERE RN BETWEEN #{offset} + 1 AND #{offset} + #{limit} </select>
 
-    <select id="selectPostListInJapanese" resultMap="postResultMap">
-        SELECT *
-        FROM (
-            SELECT
-                P.POST_ID, P.TITLE, P.CONTENT, P.USER_NO, P.TYPE,
-                U.USER_ID AS USERNAME,
-                TO_CHAR(P.CREATE_DATE, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_AT,
-                P.VIEW_COUNT, P.LIKE_COUNT,
-                (SELECT COUNT(*) FROM COMMENTS C WHERE C.POST_ID = P.POST_ID) AS COMMENT_COUNT,
-                (SELECT I.IMG_PATH FROM POST_IMG I
-                 WHERE I.POST_ID = P.POST_ID AND I.IMG_LEVEL = 1 AND ROWNUM = 1) AS IMAGE_URL,
-                ROW_NUMBER() OVER (ORDER BY ${orderBy}) AS RN
-            FROM POST P
-            JOIN USERS U ON P.USER_NO = U.USER_NO
-            <where>
-                P.TYPE = #{type}
-                <if test="keyword != null and keyword != ''">
-                    AND (
-                        EXISTS (
-                            SELECT 1 FROM TRANSLATION_CACHE TC
-                            WHERE TC.POST_ID = P.POST_ID
-                              AND UPPER(TC.TARGET_LANG) = 'JP'
-                              AND (
-                                  UPPER(TC.TRANSLATED) LIKE '%' || UPPER(#{keyword}) || '%'
-                                  OR UPPER(TC.ORIGINAL) LIKE '%' || UPPER(#{keyword}) || '%'
-                              )
-                        )
-                        OR UPPER(P.TITLE) LIKE '%' || UPPER(#{keyword}) || '%'
-                        OR UPPER(P.CONTENT) LIKE '%' || UPPER(#{keyword}) || '%'
-                    )
-                </if>
-            </where>
-        )
-        WHERE RN BETWEEN #{offset} + 1 AND #{offset} + #{limit}
-    </select>
+	<select id="selectPostListInJapanese" resultMap="postResultMap"> SELECT *
+		FROM ( SELECT P.POST_ID, P.TITLE, P.CONTENT, P.USER_NO, P.TYPE,
+		U.USER_ID AS USERNAME, TO_CHAR(P.CREATE_DATE, 'YYYY-MM-DD HH24:MI:SS')
+		AS CREATED_AT, P.VIEW_COUNT, P.LIKE_COUNT, (SELECT COUNT(*) FROM
+		COMMENTS C WHERE C.POST_ID = P.POST_ID) AS COMMENT_COUNT, (SELECT
+		I.IMG_PATH FROM POST_IMG I WHERE I.POST_ID = P.POST_ID AND I.IMG_LEVEL =
+		1 AND ROWNUM = 1) AS IMAGE_URL, ROW_NUMBER() OVER (ORDER BY ${orderBy})
+		AS RN FROM POST P JOIN USERS U ON P.USER_NO = U.USER_NO <where> P.TYPE =
+		#{type} <if test="keyword != null and keyword != ''">
+				AND (
+				EXISTS (
+				SELECT 1 FROM TRANSLATION_CACHE TC
+				WHERE TC.POST_ID = P.POST_ID
+				AND UPPER(TC.TARGET_LANG) = 'JP'
+				AND (
+				UPPER(TC.TRANSLATED) LIKE '%' || UPPER(#{keyword}) || '%'
+				OR UPPER(TC.ORIGINAL) LIKE '%' || UPPER(#{keyword}) || '%'
+				)
+				)
+				OR UPPER(P.TITLE) LIKE '%' || UPPER(#{keyword}) || '%'
+				OR UPPER(P.CONTENT) LIKE '%' || UPPER(#{keyword}) || '%'
+				)
+			</if>
+		</where>
+		) WHERE RN BETWEEN #{offset} + 1 AND #{offset} + #{limit} </select>
 
-    <select id="countPostInJapanese" resultType="int">
-        SELECT COUNT(*) FROM POST P
-        <where>
-            P.TYPE = #{type}
-            <if test="keyword != null and keyword != ''">
-                AND (
-                    EXISTS (
-                        SELECT 1 FROM TRANSLATION_CACHE TC
-                        WHERE TC.POST_ID = P.POST_ID
-                          AND UPPER(TC.TARGET_LANG) = 'JP'
-                          AND (
-                              UPPER(TC.TRANSLATED) LIKE '%' || UPPER(#{keyword}) || '%'
-                              OR UPPER(TC.ORIGINAL) LIKE '%' || UPPER(#{keyword}) || '%'
-                          )
-                    )
-                    OR UPPER(P.TITLE) LIKE '%' || UPPER(#{keyword}) || '%'
-                    OR UPPER(P.CONTENT) LIKE '%' || UPPER(#{keyword}) || '%'
-                )
-            </if>
-        </where>
-    </select>
+	<select id="countPostInJapanese" resultType="int"> SELECT COUNT(*) FROM POST
+		P <where> P.TYPE = #{type} <if test="keyword != null and keyword != ''">
+		AND (
+				EXISTS (
+				SELECT 1 FROM TRANSLATION_CACHE TC
+				WHERE TC.POST_ID = P.POST_ID
+				AND UPPER(TC.TARGET_LANG) = 'JP'
+				AND (
+				UPPER(TC.TRANSLATED) LIKE '%' || UPPER(#{keyword}) || '%'
+				OR UPPER(TC.ORIGINAL) LIKE '%' || UPPER(#{keyword}) || '%'
+				)
+				)
+				OR UPPER(P.TITLE) LIKE '%' || UPPER(#{keyword}) || '%'
+				OR UPPER(P.CONTENT) LIKE '%' || UPPER(#{keyword}) || '%'
+				)
+			</if>
+		</where>
+	</select>
 
-    <select id="countPost" resultType="int">
-        SELECT COUNT(*) FROM POST
-        <where>
-            TYPE = #{type}
-            <if test="keyword != null and keyword != ''">
-                AND (UPPER(TITLE) LIKE '%' || UPPER(#{keyword}) || '%'
-                  OR UPPER(CONTENT) LIKE '%' || UPPER(#{keyword}) || '%')
-            </if>
-        </where>
-    </select>
+	<select id="countPost" resultType="int"> SELECT COUNT(*) FROM POST <where>
+		TYPE = #{type} <if test="keyword != null and keyword != ''">
+				AND (UPPER(TITLE) LIKE '%' || UPPER(#{keyword}) || '%'
+				OR UPPER(CONTENT) LIKE '%' || UPPER(#{keyword}) || '%')
+			</if>
+		</where>
+	</select>
 
-    <select id="selectPostById" resultMap="postResultMap">
-        SELECT
-            P.POST_ID, P.TITLE, P.CONTENT, P.USER_NO, P.TYPE,
-            U.USER_ID AS USERNAME,
-            TO_CHAR(P.CREATE_DATE, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_AT,
-            P.VIEW_COUNT, P.LIKE_COUNT,
-            (SELECT COUNT(*) FROM COMMENTS C WHERE C.POST_ID = P.POST_ID) AS COMMENT_COUNT,
-            (SELECT I.IMG_PATH FROM POST_IMG I
-             WHERE I.POST_ID = P.POST_ID AND I.IMG_LEVEL = 1 AND ROWNUM = 1) AS IMAGE_URL
-        FROM POST P
-        JOIN USERS U ON P.USER_NO = U.USER_NO
-        WHERE P.POST_ID = #{postId}
-    </select>
+	<select id="selectPostById" resultMap="postResultMap">
+		SELECT
+		P.POST_ID, P.TITLE, P.CONTENT, P.USER_NO, P.TYPE,
+		U.USER_ID AS USERNAME,
+		TO_CHAR(P.CREATE_DATE, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_AT,
+		P.VIEW_COUNT, P.LIKE_COUNT,
+		(SELECT COUNT(*) FROM COMMENTS C WHERE C.POST_ID = P.POST_ID) AS
+		COMMENT_COUNT,
+		(SELECT I.IMG_PATH FROM POST_IMG I
+		WHERE I.POST_ID = P.POST_ID AND I.IMG_LEVEL = 1 AND ROWNUM = 1) AS
+		IMAGE_URL
+		FROM POST P
+		JOIN USERS U ON P.USER_NO = U.USER_NO
+		WHERE P.POST_ID = #{postId}
+	</select>
 
-    <update id="updatePost">
-        UPDATE POST SET TITLE = #{dto.title}, CONTENT = #{dto.content}
-        WHERE POST_ID = #{postId}
-    </update>
+	<update id="updatePost">
+		UPDATE POST SET TITLE = #{dto.title}, CONTENT = #{dto.content}
+		WHERE POST_ID = #{postId}
+	</update>
 
-    <delete id="deletePost">
-        DELETE FROM POST WHERE POST_ID = #{postId}
-    </delete>
+	<delete id="deletePost">
+		DELETE FROM POST WHERE POST_ID = #{postId}
+	</delete>
 
-    <update id="increaseViewCount">
-        UPDATE POST SET VIEW_COUNT = VIEW_COUNT + 1 WHERE POST_ID = #{postId}
-    </update>
+	<update id="increaseViewCount">
+		UPDATE POST SET VIEW_COUNT = VIEW_COUNT + 1 WHERE POST_ID = #{postId}
+	</update>
 
-    <update id="increaseLikeCount">
-        UPDATE POST SET LIKE_COUNT = LIKE_COUNT + 1 WHERE POST_ID = #{postId}
-    </update>
+	<update id="increaseLikeCount">
+		UPDATE POST SET LIKE_COUNT = LIKE_COUNT + 1 WHERE POST_ID = #{postId}
+	</update>
 
-    <insert id="insertPostImg" parameterType="com.example.menu.community.model.dto.CommunityDto$ImgResponse">
-        INSERT INTO POST_IMG (IMG_NO, POST_ID, ORIGIN_NAME, RENAME_NAME, IMG_PATH, IMG_LEVEL)
-        VALUES (POST_IMG_SEQ.NEXTVAL, #{postId}, #{originName}, #{renameName}, #{imgPath}, #{imgLevel})
-    </insert>
+	<insert id="insertPostImg"
+		parameterType="com.example.menu.community.model.dto.CommunityDto$ImgResponse">
+		INSERT INTO POST_IMG (IMG_NO, POST_ID, ORIGIN_NAME, RENAME_NAME,
+		IMG_PATH, IMG_LEVEL)
+		VALUES (POST_IMG_SEQ.NEXTVAL, #{postId}, #{originName}, #{renameName},
+		#{imgPath}, #{imgLevel})
+	</insert>
 
-    <select id="selectImgByPostId" resultMap="imgResultMap">
-        SELECT * FROM POST_IMG WHERE POST_ID = #{postId} ORDER BY IMG_LEVEL ASC
-    </select>
+	<select id="selectImgByPostId" resultMap="imgResultMap">
+		SELECT * FROM POST_IMG WHERE POST_ID = #{postId} ORDER BY IMG_LEVEL ASC
+	</select>
 
-    <delete id="deleteImgByPostId">
-        DELETE FROM POST_IMG WHERE POST_ID = #{postId}
-    </delete>
+	<delete id="deleteImgByPostId">
+		DELETE FROM POST_IMG WHERE POST_ID = #{postId}
+	</delete>
 
-    <insert id="insertComment">
-        INSERT INTO COMMENTS (COMMENT_ID, POST_ID, USER_NO, COMMENT_CONT)
-        VALUES (COMMENT_SEQ.NEXTVAL, #{postId}, #{userNo}, #{commentCont})
-    </insert>
+	<insert id="insertComment">
+		INSERT INTO COMMENTS (COMMENT_ID, POST_ID, USER_NO, COMMENT_CONT)
+		VALUES (COMMENT_SEQ.NEXTVAL, #{postId}, #{userNo}, #{commentCont})
+	</insert>
 
-    <select id="selectCommentByPostId" resultMap="commentResultMap">
-        SELECT C.COMMENT_ID, C.POST_ID, C.USER_NO, U.USER_ID, C.COMMENT_CONT
-        FROM COMMENTS C
-        JOIN USERS U ON C.USER_NO = U.USER_NO
-        WHERE C.POST_ID = #{postId}
-    </select>
+	<select id="selectCommentByPostId" resultMap="commentResultMap">
+		SELECT C.COMMENT_ID, C.POST_ID, C.USER_NO, U.USER_ID, C.COMMENT_CONT
+		FROM COMMENTS C
+		JOIN USERS U ON C.USER_NO = U.USER_NO
+		WHERE C.POST_ID = #{postId}
+	</select>
 
-    <delete id="deleteComment">
-        DELETE FROM COMMENTS WHERE COMMENT_ID = #{commentId}
-    </delete>
+	<delete id="deleteComment">
+		DELETE FROM COMMENTS WHERE COMMENT_ID = #{commentId}
+	</delete>
 
-    <delete id="deleteCommentByPostId">
-        DELETE FROM COMMENTS WHERE POST_ID = #{postId}
-    </delete>
+	<delete id="deleteCommentByPostId">
+		DELETE FROM COMMENTS WHERE POST_ID = #{postId}
+	</delete>
 
-    <delete id="deleteTranslationCacheByPostId" parameterType="long">
-        DELETE FROM TRANSLATION_CACHE WHERE POST_ID = #{postId}
-    </delete>
+	<delete id="deleteTranslationCacheByPostId" parameterType="long">
+		DELETE FROM TRANSLATION_CACHE WHERE POST_ID = #{postId}
+	</delete>
+
+	<select id="selectAllRenameNamesByType" resultType="string">
+		SELECT I.RENAME_NAME
+		FROM POST_IMG I
+		JOIN POST P ON I.POST_ID = P.POST_ID
+		WHERE P.TYPE = #{type}
+	</select>
 
 </mapper>
